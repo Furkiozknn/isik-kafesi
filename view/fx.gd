@@ -3,6 +3,7 @@ extends Node2D
 ## Hepsi tek _draw içinde; sayı üst sınırlı.
 
 const D = preload("res://logic/data.gd")
+const P = preload("res://view/palet.gd")
 const MAX_SPARKS := 400
 
 var sparks: Array = []       # [pos, vel, life, max, col, len]
@@ -62,44 +63,44 @@ func on_event(e: Dictionary) -> void:
 		"slash":
 			arcs.append([e.pos, e.angle, e.arc, e.reach, 0.16, 0.16, e.power])
 		"hit":
-			var col: Color = D.ENEMIES[e.kind].color
+			var col: Color = P.dusman(e.kind)
 			burst(e.pos, col.lerp(Color.WHITE, 0.5), 10, 380.0, e.dir, 0.6, 10.0)
-			ring(e.pos, 6.0, 26.0, Color(1, 1, 1, 0.8), 0.18, 2.0)
+			ring(e.pos, 6.0, 26.0, Color(P.OYUNCU_CEKIRDEK, 0.8), 0.18, 2.0)
 		"kill":
-			var col2: Color = D.ENEMIES[e.kind].color
+			var col2: Color = P.dusman(e.kind)
 			var big: bool = e.kind == "cekirdek"
 			shatter(e.pos, e.r, col2, 16 if big else 6)
 			burst(e.pos, col2, 50 if big else 16, 520.0 if big else 300.0)
 			ring(e.pos, e.r, e.r * (6.0 if big else 3.2), Color(col2, 0.8), 0.5 if big else 0.32, 3.0)
-			text(e.pos + Vector2(0, -e.r - 6.0), "+%d" % int(e.score), Color(1.0, 0.95, 0.6), 20 if big else 15)
+			text(e.pos + Vector2(0, -e.r - 6.0), "+%d" % int(e.score), P.ALTIN, 20 if big else 15)
 		"block":
-			burst(e.pos, Color(0.7, 0.9, 1.0), 12, 260.0, -e.dir, 0.9, 6.0)
-			ring(e.pos, 4.0, 18.0, Color(0.6, 0.85, 1.0), 0.15, 2.0)
+			burst(e.pos, P.KALKAN_YAYI, 12, 260.0, -e.dir, 0.9, 6.0)
+			ring(e.pos, 4.0, 18.0, P.KALKAN_YAYI, 0.15, 2.0)
 		"guard_break":
-			burst(e.pos, Color(0.6, 0.85, 1.0), 26, 420.0, e.dir, 1.2, 12.0)
-			ring(e.pos, 10.0, 60.0, Color(0.8, 0.95, 1.0), 0.35, 3.0)
-			text(e.pos + Vector2(0, -26), "KIRILDI", Color(0.7, 0.9, 1.0), 14)
+			burst(e.pos, P.KALKAN_YAYI, 26, 420.0, e.dir, 1.2, 12.0)
+			ring(e.pos, 10.0, 60.0, P.KALKAN_YAYI, 0.35, 3.0)
+			text(e.pos + Vector2(0, -26), "KIRILDI", P.KALKAN_YAYI, 14)
 		"parry":
-			burst(e.pos, Color(1, 1, 1), 20, 420.0)
-			ring(e.pos, 8.0, 70.0, Color(0.9, 1.0, 1.0), 0.3, 3.0)
-			text(e.pos + Vector2(0, -24), "SAVUŞTURMA", Color(0.85, 1.0, 1.0), 14)
+			burst(e.pos, P.SAVUSTURMA, 20, 420.0)
+			ring(e.pos, 8.0, 70.0, P.SAVUSTURMA, 0.3, 3.0)
+			text(e.pos + Vector2(0, -24), "SAVUŞTURMA", P.SAVUSTURMA, 14)
 		"hurt":
-			burst(e.pos, Color(1.0, 0.3, 0.35), 24, 360.0)
-			ring(e.pos, 10.0, 90.0, Color(1.0, 0.3, 0.35, 0.9), 0.4, 3.0)
+			burst(e.pos, P.HASAR, 24, 360.0)
+			ring(e.pos, 10.0, 90.0, Color(P.HASAR, 0.9), 0.4, 3.0)
 		"dash":
-			ring(e.pos, 4.0, 22.0, Color(0.4, 0.95, 1.0, 0.6), 0.2, 2.0)
+			ring(e.pos, 4.0, 22.0, Color(P.OYUNCU, 0.6), 0.2, 2.0)
 		"spawn":
 			if not e.warn:
-				ring(e.pos, 2.0, e.r * 2.0, Color(D.ENEMIES[e.kind].color, 0.7), 0.2, 1.5)
+				ring(e.pos, 2.0, e.r * 2.0, Color(P.dusman(e.kind), 0.7), 0.2, 1.5)
 		"charge":
-			burst(e.pos, Color(1.0, 0.62, 0.2), 10, 200.0, -e.dir, 0.4, 10.0)
+			burst(e.pos, P.dusman("mizrak"), 10, 200.0, -e.dir, 0.4, 10.0)
 		"burst":
-			ring(e.pos, 30.0, 70.0, Color(1.0, 0.9, 0.35, 0.8), 0.3, 3.0)
+			ring(e.pos, 30.0, 70.0, Color(P.ALTIN, 0.8), 0.3, 3.0)
 		"wall":
-			burst(e.pos, Color(1.0, 0.7, 0.3), 10, 200.0)
+			burst(e.pos, P.dusman("mizrak"), 10, 200.0)
 		"heal":
-			ring(e.pos, 30.0, 6.0, Color(0.4, 1.0, 0.6), 0.5, 2.5)
-			text(e.pos + Vector2(0, -24), "+1 CAN", Color(0.5, 1.0, 0.6), 14)
+			ring(e.pos, 30.0, 6.0, P.OYUNCU, 0.5, 2.5)
+			text(e.pos + Vector2(0, -24), "+1 CAN", P.OYUNCU, 14)
 
 
 func _process(dt: float) -> void:
@@ -140,13 +141,13 @@ func _draw() -> void:
 	for a in arcs:
 		var k: float = a[4] / a[5]
 		var half := deg_to_rad(float(a[2])) * 0.5
-		var col := Color(0.6, 1.0, 1.0) if not a[6] else Color(1.0, 0.95, 0.6)
+		var col := P.KESIK if not a[6] else P.KESIK_GUCLU
 		var r: float = a[3]
 		# hilal: dıştan içe birkaç yay
 		for j in 4:
 			var rr := r * (0.55 + 0.15 * float(j))
 			draw_arc(a[0], rr, a[1] - half, a[1] + half, 24, Color(col, k * (0.18 + 0.2 * float(j))), 3.0 + 3.0 * float(j) * k)
-		draw_arc(a[0], r, a[1] - half, a[1] + half, 24, Color(1, 1, 1, k), 2.0)
+		draw_arc(a[0], r, a[1] - half, a[1] + half, 24, Color(P.OYUNCU_CEKIRDEK, k), 2.0)
 	for s in sparks:
 		var k2: float = s[2] / s[3]
 		var v: Vector2 = s[1]

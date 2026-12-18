@@ -34,15 +34,16 @@ const MULT_HOLD := 3.0               # bu kadar saniye öldürmezsen çarpan eri
 const MULT_DECAY := 0.6              # saniyede
 
 # ---- düşmanlar
-## r yarıçap, hp can, speed hız, cost dalga bütçesi, score puan, from bu dalgadan itibaren çıkar
+## r yarıçap, hp can, speed hız, cost dalga bütçesi, score puan, from bu dalgadan itibaren çıkar.
+## Renkler görünüm tarafında: view/palet.gd
 const ENEMIES := {
-	"avci": {"name": "Avcı", "r": 11.0, "hp": 1, "speed": 125.0, "cost": 1, "score": 10, "from": 1, "color": Color(1.0, 0.33, 0.45)},
-	"mizrak": {"name": "Mızrak", "r": 13.0, "hp": 2, "speed": 95.0, "cost": 2, "score": 25, "from": 2, "color": Color(1.0, 0.62, 0.2)},
-	"nisanci": {"name": "Nişancı", "r": 12.0, "hp": 2, "speed": 105.0, "cost": 2, "score": 25, "from": 4, "color": Color(0.75, 0.45, 1.0)},
-	"bolunen": {"name": "Bölünen", "r": 17.0, "hp": 3, "speed": 70.0, "cost": 3, "score": 30, "from": 3, "color": Color(0.35, 1.0, 0.55)},
-	"kirinti": {"name": "Kırıntı", "r": 7.0, "hp": 1, "speed": 190.0, "cost": 0, "score": 5, "from": 99, "color": Color(0.55, 1.0, 0.7)},
-	"kalkan": {"name": "Kalkan", "r": 15.0, "hp": 3, "speed": 88.0, "cost": 3, "score": 40, "from": 6, "color": Color(0.3, 0.75, 1.0)},
-	"cekirdek": {"name": "Çekirdek", "r": 38.0, "hp": 40, "speed": 60.0, "cost": 0, "score": 500, "from": 99, "color": Color(1.0, 0.9, 0.35)},
+	"avci": {"name": "Avcı", "r": 11.0, "hp": 1, "speed": 125.0, "cost": 1, "score": 10, "from": 1},
+	"mizrak": {"name": "Mızrak", "r": 13.0, "hp": 2, "speed": 95.0, "cost": 2, "score": 25, "from": 2},
+	"nisanci": {"name": "Nişancı", "r": 12.0, "hp": 2, "speed": 105.0, "cost": 2, "score": 25, "from": 4},
+	"bolunen": {"name": "Bölünen", "r": 17.0, "hp": 3, "speed": 70.0, "cost": 3, "score": 30, "from": 3},
+	"kirinti": {"name": "Kırıntı", "r": 7.0, "hp": 1, "speed": 190.0, "cost": 0, "score": 5, "from": 99},
+	"kalkan": {"name": "Kalkan", "r": 15.0, "hp": 3, "speed": 88.0, "cost": 3, "score": 40, "from": 6},
+	"cekirdek": {"name": "Çekirdek", "r": 38.0, "hp": 40, "speed": 60.0, "cost": 0, "score": 500, "from": 99},
 }
 const SPAWN_TIME := 0.8              # doğuş uyarısı
 const SPAWN_SAFE := 170.0            # oyuncuya bu kadar yakında doğmaz

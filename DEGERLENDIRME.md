@@ -9,7 +9,7 @@ Geometry Wars 3 (neon arena), Nova Drift (arena + güç ağacı), Brotato (dalga
 ## 10 ölçüt (Işık Kafesi'ne göre)
 | Ölçüt | Durum |
 |---|---|
-| Görsel okunurluk | GW3'ün gerisinde, diğerleriyle eşit |
+| Görsel okunurluk | GW3'ün gerisinde, diğerleriyle eşit → 2026-12-18 yenilemesiyle dost/tehlike renk aileleri ayrıldı (yeniden puanlanmadı) |
 | Vuruş hissi (duraksama, sarsıntı) | Furi'nin gerisinde, Brotato'nun önünde |
 | Yakın dövüş + savuşturma derinliği | GW3, Nova Drift ve Brotato'nun önünde, Furi'nin gerisinde |
 | Düşman çeşitliliği (6 + patron) | Geride |
@@ -17,7 +17,7 @@ Geometry Wars 3 (neon arena), Nova Drift (arena + güç ağacı), Brotato (dalga
 | Güç seçimi (9 güç + 2 tekrar kartı) | Nova Drift ve Brotato'nun gerisinde |
 | Ses ve müzik | Geride |
 | Erişilebilirlik (Rahat mod, klavye/fare/kol) | Eşit |
-| Tekrar oynanış (kalıcı ilerleme yok) | Geride |
+| Tekrar oynanış (kalıcı ilerleme yok) | Geride → günlük koşu ve sıralı düello eklendi (2026-12-18) |
 | Zayıf donanımda performans (Intel UHD'de 544 FPS) | Önde |
 
 Üstün olabileceği yer: kare arenada yakın dövüş, kesik ve mermi yansıtma birlikte. Bunun için iki özellik eklendi: Rahat mod ve uzun koşu için tekrar kartları.
@@ -111,7 +111,7 @@ Akıl yürütmeye dayanan sonuç: harcama güç satarsa skor tabanlı bir arena 
 
 **Tasarıma çevrilen:**
 - Bedavanın en uzun yeniliksiz süresini kısaltmak için patron deseni sıraya göre değişiyor: 1. patron halka, 2. patron sarmal, 3. ve sonrası ikisi sırayla; öfkelenince ikisi birden.
-- Bol harcayanın tükettiği yer için öneri (yapılmadı): dalga 20 sonrası yeni düşman türü, dördüncü patron deseni, günlük tohumlu koşu.
+- Bol harcayanın tükettiği yer için öneri: dalga 20 sonrası yeni düşman türü, dördüncü patron deseni (yapılmadı); günlük tohumlu koşu (2026-12-18 yapıldı).
 
 Gerçek insanın gerçek parayla nasıl davranacağı test edilemez.
 

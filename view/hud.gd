@@ -3,11 +3,12 @@ extends Control
 ## (menü, duraklatma, güç seçimi, oyun sonu). Düğmeler odaklanabilir: klavye/oyun kolu ile gezilir.
 
 const D = preload("res://logic/data.gd")
+const P = preload("res://view/palet.gd")
 
-const CYAN := Color(0.4, 0.95, 1.0)
-const GOLD := Color(1.0, 0.9, 0.5)
-const DIM := Color(0.55, 0.7, 0.9)
-const RED := Color(1.0, 0.35, 0.4)
+const CYAN := P.OYUNCU
+const GOLD := P.ALTIN
+const DIM := P.YAZI_SOLUK
+const RED := P.HASAR
 
 var main
 var ui_theme: Theme
@@ -26,6 +27,9 @@ var up_title: Label
 var up_buttons: Array = []
 var over_p: PanelContainer
 var over_l: Label
+var over_t: Label
+var mode_l: Label
+var again_b: Button
 var sound_b: Button
 var easy_b: Button
 var hint_l: Label
@@ -66,22 +70,25 @@ func _box(bg: Color, border: Color, bw: int, radius: int = 6, pad: float = 14.0)
 func _make_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font_size = 18
-	t.set_color("font_color", "Label", Color(0.9, 0.96, 1.0))
-	t.set_color("font_outline_color", "Label", Color(0.0, 0.05, 0.15))
+	t.set_color("font_color", "Label", P.YAZI)
+	t.set_color("font_outline_color", "Label", P.GOLGE)
 	t.set_constant("outline_size", "Label", 4)
-	t.set_stylebox("panel", "PanelContainer", _box(Color(0.01, 0.03, 0.08, 0.92), Color(0.3, 0.6, 1.0, 0.8), 2, 8, 24.0))
-	t.set_stylebox("normal", "Button", _box(Color(0.02, 0.08, 0.16), Color(0.3, 0.6, 1.0, 0.7), 2))
-	t.set_stylebox("hover", "Button", _box(Color(0.04, 0.16, 0.28), CYAN, 2))
-	t.set_stylebox("focus", "Button", _box(Color(0.05, 0.2, 0.32), Color(1, 1, 1), 3))
-	t.set_stylebox("pressed", "Button", _box(Color(0.1, 0.3, 0.4), CYAN, 3))
-	t.set_color("font_color", "Button", Color(0.85, 0.95, 1.0))
-	t.set_color("font_hover_color", "Button", Color(1, 1, 1))
-	t.set_color("font_focus_color", "Button", Color(1, 1, 1))
+	var panel := _box(P.PANEL, P.PANEL_KENAR, 2, 10, 24.0)
+	panel.shadow_color = Color(P.KAFES, 0.25)   # kenarda yumuşak mor hale
+	panel.shadow_size = 14
+	t.set_stylebox("panel", "PanelContainer", panel)
+	t.set_stylebox("normal", "Button", _box(P.DUGME, Color(P.KAFES, 0.7), 2))
+	t.set_stylebox("hover", "Button", _box(P.DUGME_UST, CYAN, 2))
+	t.set_stylebox("focus", "Button", _box(P.DUGME_UST, P.OYUNCU_CEKIRDEK, 3))
+	t.set_stylebox("pressed", "Button", _box(P.DUGME_UST, CYAN, 3))
+	t.set_color("font_color", "Button", P.YAZI)
+	t.set_color("font_hover_color", "Button", P.OYUNCU_CEKIRDEK)
+	t.set_color("font_focus_color", "Button", P.OYUNCU_CEKIRDEK)
 	t.set_font_size("font_size", "Button", 20)
 	return t
 
 
-func _label(text: String, size_: int, col: Color = Color(0.9, 0.96, 1.0)) -> Label:
+func _label(text: String, size_: int, col: Color = P.YAZI) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size_)
@@ -105,10 +112,11 @@ func _build_panels() -> void:
 	lv.position = Vector2(34, 44)
 	lv.add_theme_constant_override("separation", 2)
 	add_child(lv)
-	lv.add_child(_label("IŞIK KAFESİ", 16, DIM))
+	mode_l = _label("IŞIK KAFESİ", 16, DIM)
+	lv.add_child(mode_l)
 	lv.add_child(_spacer(18))
 	lv.add_child(_label("SKOR", 16, DIM))
-	score_l = _label("0", 44, Color.WHITE)
+	score_l = _label("0", 44, P.OYUNCU_CEKIRDEK)
 	lv.add_child(score_l)
 	mult_l = _label("x1.0", 26, GOLD)
 	lv.add_child(mult_l)
@@ -133,7 +141,7 @@ func _build_panels() -> void:
 	rv.add_child(_label("SAVUŞTURMA", 16, DIM))
 	rv.add_child(_spacer(30))
 	rv.add_child(_label("GÜÇLER", 16, DIM))
-	ups_l = _label("", 15, Color(0.8, 0.92, 1.0))
+	ups_l = _label("", 15, P.YAZI)
 	rv.add_child(ups_l)
 
 	hint_l = _label("", 14, DIM)
@@ -141,7 +149,8 @@ func _build_panels() -> void:
 	hint_l.size = Vector2(1280, 24)
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(hint_l)
-	banner = _label("", 40, Color.WHITE)
+	banner = _label("", 40, P.YAZI)
+	banner.add_theme_constant_override("outline_size", 8)
 	banner.position = Vector2(320, 300)
 	banner.size = Vector2(640, 60)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -175,16 +184,24 @@ func _build_overlays() -> void:
 	v.add_theme_constant_override("separation", 10)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	menu.add_child(v)
-	var title := _label("IŞIK KAFESİ", 52, CYAN)
+	var title := _label("IŞIK KAFESİ", 52, P.OYUNCU_CEKIRDEK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_outline_color", Color(P.OYUNCU, 0.55))
+	title.add_theme_constant_override("outline_size", 10)
 	v.add_child(title)
 	var sub := _label("Kare bir ışık kafesi. Her yönden gelirler.", 16, DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	v.add_child(_spacer(10))
-	var play := _button("Oyna", func() -> void: main.start_game(false))
+	var play := _button("Oyna", func() -> void: main.start_game(false, "tek"))
 	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(play)
+	var daily := _button("Günlük koşu (bugün herkese aynı)", func() -> void: main.start_game(false, "gunluk"))
+	daily.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(daily)
+	var duel_b := _button("Düello (2 kişi sırayla, aynı kafes)", func() -> void: main.start_duel())
+	duel_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(duel_b)
 	var demo := _button("İzle (kendi kendine oynar)", func() -> void: main.start_game(true))
 	demo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(demo)
@@ -247,13 +264,15 @@ func _build_overlays() -> void:
 	var ov := VBoxContainer.new()
 	ov.add_theme_constant_override("separation", 12)
 	over_p.add_child(ov)
-	var ot := _label("KAFES KAPANDI", 36, RED)
+	over_t = _label("KAFES KAPANDI", 36, RED)
+	var ot := over_t
 	ot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ov.add_child(ot)
 	over_l = _label("", 20)
 	over_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ov.add_child(over_l)
-	var again := _button("Yeniden (R)", func() -> void: main.start_game(false))
+	again_b = _button("Yeniden (R)", func() -> void: main.duel_next())
+	var again := again_b
 	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ov.add_child(again)
 	var m2 := _button("Ana menü (Esc)", func() -> void: main.set_state("menu"))
@@ -283,6 +302,25 @@ func state_changed(s: String) -> void:
 		var t := "Skor: %d\nDalga: %d   ·   Öldürülen: %d\nRekor%s: %d" % [sim.score, sim.wave, sim.kills, " (Rahat)" if sim.easy else "", main.best_score()]
 		if main.new_best:
 			t = "YENİ REKOR!\n" + t
+		over_t.text = "KAFES KAPANDI"
+		over_t.add_theme_color_override("font_color", RED)
+		again_b.text = "Yeniden (R)"
+		if main.mode == "gunluk":
+			t += "\nGünlük rekor (%s): %d%s" % [main.daily_date, int(main.save.get("gunluk_best", 0)), "  · YENİ!" if main.new_daily else ""]
+		elif main.mode == "duello":
+			var d: Dictionary = main.duel
+			if not d.done:
+				over_t.text = "1. OYUNCU: %d" % d.scores[0]
+				over_t.add_theme_color_override("font_color", CYAN)
+				t = "Dalga %d · Öldürülen %d\n\nSıra 2. oyuncuda: aynı tohum, aynı zorluk.\nKlavyeyi ya da kolu ver." % [sim.wave, sim.kills]
+				again_b.text = "2. oyuncu başlasın (Enter)"
+			else:
+				var a: int = d.scores[0]
+				var b: int = d.scores[1]
+				over_t.text = "BERABERE" if a == b else ("1. OYUNCU KAZANDI" if a > b else "2. OYUNCU KAZANDI")
+				over_t.add_theme_color_override("font_color", GOLD)
+				t = "1. oyuncu: %d  (dalga %d)\n2. oyuncu: %d  (dalga %d)" % [a, d.waves[0], b, d.waves[1]]
+				again_b.text = "Rövanş (Enter)"
 		over_l.text = t
 		_place(over_p)
 		over_p.get_child(0).get_child(2).grab_focus()
@@ -342,6 +380,16 @@ func _process(dt: float) -> void:
 	if sim.score < int(_score_shown):
 		_score_shown = float(sim.score)
 	score_l.text = str(int(_score_shown))
+	match main.mode:
+		"gunluk":
+			mode_l.text = "GÜNLÜK KOŞU"
+			mode_l.add_theme_color_override("font_color", GOLD)
+		"duello":
+			mode_l.text = "DÜELLO · %d. OYUNCU" % main.duel.turn
+			mode_l.add_theme_color_override("font_color", GOLD)
+		_:
+			mode_l.text = "IŞIK KAFESİ"
+			mode_l.add_theme_color_override("font_color", DIM)
 	_mult_shown = lerpf(_mult_shown, sim.mult, 1.0 - exp(-10.0 * dt))
 	mult_l.text = "x%.1f" % _mult_shown
 	mult_l.add_theme_font_size_override("font_size", int(24 + 10 * clampf((_mult_shown - 1.0) / 4.0, 0.0, 1.0)))
@@ -371,6 +419,8 @@ func _draw() -> void:
 	var sim = main.sim
 	if sim == null:
 		return
+	_side_panel(Rect2(18, 30, 252, 392))
+	_side_panel(Rect2(972, 30, 290, 392))
 	# can elmasları
 	var x0 := 992.0
 	var y0 := 78.0
@@ -378,22 +428,28 @@ func _draw() -> void:
 		var c := Vector2(x0 + 14.0 + float(i) * 30.0, y0)
 		var pts := PackedVector2Array([c + Vector2(0, -11), c + Vector2(10, 0), c + Vector2(0, 11), c + Vector2(-10, 0), c + Vector2(0, -11)])
 		if i < sim.hp:
-			draw_colored_polygon(pts, Color(1.0, 0.35, 0.45, 0.85))
-			draw_polyline(pts, Color(1.0, 0.7, 0.75), 2.0)
+			draw_colored_polygon(pts, Color(P.HASAR, 0.85))
+			draw_polyline(pts, P.HASAR.lerp(Color.WHITE, 0.45), 2.0)
 		else:
-			draw_polyline(pts, Color(0.5, 0.25, 0.3, 0.8), 2.0)
+			draw_polyline(pts, Color(P.HASAR, 0.35), 2.0)
 	if _fade > 0.0:
 		draw_rect(Rect2(-200, -200, 1680, 1120), Color(0.0, 0.0, 0.02, _fade))
 	if _hurt_flash > 0.0:
-		draw_rect(Rect2(0, 0, 1280, 720), Color(1.0, 0.1, 0.15, _hurt_flash * 0.12))
+		draw_rect(Rect2(0, 0, 1280, 720), Color(P.HASAR, _hurt_flash * 0.12))
 	# bekleme çubukları
 	var dash_k: float = 1.0 - sim.dash_cd / sim.dash_cooldown()
 	_bar(Vector2(992, 140), dash_k, CYAN)
 	var parry_k: float = 1.0 - sim.parry_cd / D.PARRY_COOLDOWN
-	_bar(Vector2(992, 186), parry_k, Color(0.9, 1.0, 1.0))
+	_bar(Vector2(992, 186), parry_k, P.SAVUSTURMA)
 	# çarpan erime çubuğu
 	var hold_k: float = clampf(sim.mult_hold / D.MULT_HOLD, 0.0, 1.0) if sim.mult > 1.01 else 0.0
 	_bar(Vector2(38, 214), hold_k, GOLD, 160.0)
+
+
+func _side_panel(r: Rect2) -> void:
+	draw_rect(r, Color(P.PANEL, 0.55))
+	draw_rect(r, Color(P.PANEL_KENAR, 0.35), false, 1.0)
+	draw_line(r.position + Vector2(12, 0), r.position + Vector2(64, 0), Color(P.KAFES, 0.9), 2.0)
 
 
 func _bar(p: Vector2, k: float, col: Color, w: float = 230.0) -> void:

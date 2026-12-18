@@ -417,6 +417,16 @@ func test_rekor() -> bool:
 	f.store_string("{bozuk")
 	f.close()
 	ok(Save.load_data(path).best == 0, "bozuk dosyada varsayilan")
+	var g := Save.load_data("user://olmayan_dosya.json")
+	ok(Save.record_daily(g, "2026-12-18", 300) and g.gunluk_best == 300, "ilk gunluk rekor")
+	ok(not Save.record_daily(g, "2026-12-18", 200) and g.gunluk_best == 300, "ayni gun dusuk skor")
+	ok(Save.record_daily(g, "2026-12-19", 100) and g.gunluk_best == 100 and g.gunluk_tarih == "2026-12-19", "yeni gun sifirlar")
+	ok(Save.daily_seed("2026-12-18") == Save.daily_seed("2026-12-18") and Save.daily_seed("2026-12-18") != Save.daily_seed("2026-12-19"), "gunluk tohum")
+	var s1 = Sim.create(Save.daily_seed("2026-12-18"))
+	var s2 = Sim.create(Save.daily_seed("2026-12-18"))
+	steps(s1, 200)
+	steps(s2, 200)
+	ok(s1.enemies.size() == s2.enemies.size() and s1.enemies.size() > 0 and s1.enemies[0].pos == s2.enemies[0].pos, "ayni tohum ayni baslangic")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	return true
 

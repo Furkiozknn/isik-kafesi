@@ -1,7 +1,7 @@
 extends RefCounted
 ## En yüksek skor ve ayar kaydı (user:// altında tek JSON). Bozuk ya da eksik dosyada varsayılan döner.
 
-const DEFAULT := {"best": 0, "best_wave": 0, "runs": 0, "sound": true, "best_rahat": 0, "easy": false}
+const DEFAULT := {"best": 0, "best_wave": 0, "runs": 0, "sound": true, "best_rahat": 0, "easy": false, "gunluk_tarih": "", "gunluk_best": 0}
 
 
 static func load_data(path: String) -> Dictionary:
@@ -23,6 +23,8 @@ static func load_data(path: String) -> Dictionary:
 	out.sound = bool(d.get("sound", true))
 	out.best_rahat = maxi(int(d.get("best_rahat", 0)), 0)
 	out.easy = bool(d.get("easy", false))
+	out.gunluk_tarih = str(d.get("gunluk_tarih", ""))
+	out.gunluk_best = maxi(int(d.get("gunluk_best", 0)), 0)
 	return out
 
 
@@ -44,3 +46,19 @@ static func record(d: Dictionary, score: int, wave: int, easy: bool = false) -> 
 		d[key] = score
 	d.best_wave = maxi(int(d.get("best_wave", 0)), wave)
 	return is_new
+
+
+## Günlük koşu: tarih değişince günlük rekor sıfırlanır; yeni günlük rekorsa true.
+static func record_daily(d: Dictionary, date: String, score: int) -> bool:
+	if str(d.get("gunluk_tarih", "")) != date:
+		d.gunluk_tarih = date
+		d.gunluk_best = 0
+	if score > int(d.get("gunluk_best", 0)):
+		d.gunluk_best = score
+		return true
+	return false
+
+
+## Tarihten tohum: aynı gün herkes aynı başlangıcı alır (sıfır olmaz).
+static func daily_seed(date: String) -> int:
+	return int(date.replace("-", "")) * 7919 + 13

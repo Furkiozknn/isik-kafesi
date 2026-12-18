@@ -2,7 +2,7 @@ extends Node2D
 ## Işık Kafesi ana sahnesi: durumlar (menü, oyun, duraklama, güçlendirme, bitiş), girdi, vuruş duraksaması,
 ## ekran sarsıntısı ve deneme modu. Simülasyon logic/sim.gd içinde; burası yalnızca bağlar ve gösterir.
 ## Geliştirici kancaları ("--" sonrası): --bot (deneme modunu doğrudan aç), --nosave, --sound,
-## --fps=N (N sn deneme modunda kare süresi ölçümü), --script="1 key enter;3 shot ad;5 quit".
+## --fps=N (N sn deneme modunda kare süresi ölçümü), --tohum=N, --script="1 key enter;3 shot ad;5 quit" (play [tek|gunluk], duel, next).
 
 const Sim = preload("res://logic/sim.gd")
 const D = preload("res://logic/data.gd")
@@ -31,6 +31,10 @@ var args := {}
 var dev := false
 var no_save := false
 var new_best := false
+var mode := "tek"                    # tek | gunluk | duello
+var duel := {"turn": 1, "seed": 0, "easy": false, "scores": [0, 0], "waves": [0, 0], "done": false}
+var daily_date := ""
+var new_daily := false
 var demo_runs := 0
 var demo_best := 0
 var _pressed := {"slash": false, "dash": false, "parry": false}
@@ -154,7 +158,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_1 + i:
 				pick_upgrade(i)
 	if state == "over" and ev is InputEventKey and ev.pressed and ev.physical_keycode in [KEY_R, KEY_ENTER]:
-		start_game(false)
+		duel_next()
 
 
 func _gather_input() -> Dictionary:
@@ -175,11 +179,30 @@ func _gather_input() -> Dictionary:
 
 # ------------------------------------------------------------------ durumlar
 
-func start_game(demo: bool) -> void:
-	sim = Sim.create(0, bool(save.get("easy", false)) and not demo)
-	bot = Bot.new({}, randi()) if demo else null
+func start_game(demo: bool, m: String = "") -> void:
+	if m != "":
+		mode = m
+	if demo:
+		mode = "tek"
+	var tohum := int(args.get("tohum", "0"))   # geliştirici: --tohum=N ile aynı koşu (önce/sonra görüntüsü)
+	var easy := bool(save.get("easy", false)) and not demo
+	if mode == "gunluk":
+		var d := Time.get_date_dict_from_system()
+		daily_date = "%04d-%02d-%02d" % [d.year, d.month, d.day]
+		tohum = Save.daily_seed(daily_date)
+		easy = false                       # günlük herkes için Normal
+	elif mode == "duello":
+		if duel.turn == 1:
+			if duel.seed == 0:
+				duel.seed = tohum if tohum != 0 else (randi() % 900000 + 1000)
+			duel.easy = easy
+		tohum = duel.seed
+		easy = duel.easy
+	sim = Sim.create(tohum, easy)
+	bot = Bot.new({}, tohum if tohum != 0 else randi()) if demo else null
 	hitstop = 0.0
 	new_best = false
+	new_daily = false
 	fx.clear()
 	arena.reset()
 	hud.fade_in()
@@ -203,7 +226,30 @@ func pick_upgrade(i: int) -> void:
 		hud.state_changed(state)
 
 
+## Sıralı düello: 1. oyuncu ölünce sıra 2.'ye geçer, ikisi bitince sonuç.
+func start_duel() -> void:
+	duel = {"turn": 1, "seed": 0, "easy": false, "scores": [0, 0], "waves": [0, 0], "done": false}
+	start_game(false, "duello")
+
+
+func duel_next() -> void:
+	if mode != "duello":
+		start_game(false)
+	elif duel.turn == 2 and duel.done:
+		start_duel()                       # rövanş: yeni tohum
+	else:
+		duel.turn = 2
+		start_game(false, "duello")
+
+
 func _finish_run() -> void:
+	if bot == null and mode == "duello":
+		var i: int = duel.turn - 1
+		duel.scores[i] = sim.score
+		duel.waves[i] = sim.wave
+		duel.done = duel.turn == 2
+	if bot == null and mode == "gunluk":
+		new_daily = Save.record_daily(save, daily_date, sim.score)
 	if bot == null:
 		new_best = Save.record(save, sim.score, sim.wave, sim.easy)
 		if not no_save:
@@ -295,7 +341,11 @@ func _run_cmd(c: PackedStringArray) -> void:
 		"shot":
 			_shot(c[1])
 		"play":
-			start_game(false)
+			start_game(false, c[1] if c.size() > 1 else "tek")
+		"duel":
+			start_duel()
+		"next":
+			duel_next()
 		"demo":
 			start_game(true)
 		"menu":
