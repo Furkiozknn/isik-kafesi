@@ -78,6 +78,43 @@ Yorum:
 - Bu sayı tasarıma uygun. Dalga 50'de normal düşman sınırı 28'dir (`12 + dalga/3`). Patronun çağırdığı avcılar ve bölünenden çıkan kırıntılar bu sınıra dahil değil.
 - Testin amacı sınırsız büyümeyi yakalamak. Eski hata 87 düşmandı. Bu yüzden sınır 45 yapıldı, mermi sınırı (<200) aynı kaldı. Ölçülen en çok mermi 26.
 
+## 2b. Varsayımsal harcama senaryosu
+Oyunda mağaza yok ve eklenmedi. Alımlar yalnız `tools/harcama.gd` içinde simüle edildi. Aynı beceri kullanıldı (sıradan bot), profil başına 5 koşu, en çok 25 dk.
+
+**Para ne satın alabilirdi:**
+| Olası alım | Türü |
+|---|---|
+| Ölünce "devam" (aynı dalgadan, can dolu) | Güç satar |
+| Başlangıç paketi (koşuya hazır güçlerle başlamak) | Güç satar |
+| Puan çarpanı | Güç satar, rekoru anlamsızlaştırır |
+| Renk ve iz görünümü | Yalnız görünüm |
+
+Erken açılacak içerik yok: bütün düşmanlar ve ilk patron her koşuda ilk 1–2 dakikada geliyor. Anlamlı ve adil tek satış görünümdür.
+
+**Ölçüm** (patron deseni düzeltmesinden sonra; ham veri `tools/sonuc_harcama_son.txt`, düzeltme öncesi `tools/sonuc_harcama.txt`):
+| | Bedava | Az (1 devam) | Bol (paket + sınırsız devam) |
+|---|---|---|---|
+| Ölüm dalgası / süre dk | 21.4 / 4.9 | 30.0 / 7.7 | 25 dk sınırı (65.6) |
+| Skor | 43 971 | 80 419 | 379 128 |
+| Devam sayısı | 0 | 1 | 15 |
+| İlk patron dk | 0.94 | 0.94 | 0.90 |
+| Tüm düşman türleri dk | 1.12 | 1.12 | 0.96 |
+| Tüm güçler dk | 3.77 (4/5 koşu) | 3.75 | 2.91 |
+| En uzun yeniliksiz süre dk (düzeltme öncesi → sonrası) | 2.62 → 1.85 | 4.07 → 3.90 | 22.09 → 21.85 |
+
+Ölçüme dayanan sonuçlar:
+- **Bedava oyuncu:** her içeriğe ulaşıyor ve duvara çarpmıyor. Ölüm beceriden geliyor.
+- **Az harcayan:** tek bir "devam" skoru 1.8 kat artırıyor. Alım isteği ilk ölümde doğuyor (dalga ~21). Bu tasarım kusuru değil, iyi gidişin kaybı. Ama devam satmak rekoru satın alınabilir yapar, yani adil değil.
+- **Bol harcayan:** oyun bitmiyor (15 devam). Dalga 15'ten sonra yeni hiçbir şey yok (yeniliksiz 22 dk). Kıtlık kalkınca beceri önemini yitiriyor.
+
+Akıl yürütmeye dayanan sonuç: harcama güç satarsa skor tabanlı bir arena oyununda bedava oyuncuyla fark adil olmaz. Öneri: tek seferlik ücretli sürüm ya da yalnız görünüm.
+
+**Tasarıma çevrilen:**
+- Bedavanın en uzun yeniliksiz süresini kısaltmak için patron deseni sıraya göre değişiyor: 1. patron halka, 2. patron sarmal, 3. ve sonrası ikisi sırayla; öfkelenince ikisi birden.
+- Bol harcayanın tükettiği yer için öneri (yapılmadı): dalga 20 sonrası yeni düşman türü, dördüncü patron deseni, günlük tohumlu koşu.
+
+Gerçek insanın gerçek parayla nasıl davranacağı test edilemez.
+
 ## Diğer alanlar
 - **Performans:** ortalama 544 FPS, p99 2.8 ms. 30 dk deneme modunda bellek 36.3–36.5 MB, sızıntı yok. Çıkışta yalnızca 4 nesnelik "leaked" uyarısı var (müzik akışları).
 - **Hata yönetimi:**

@@ -24,6 +24,7 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - Acemi profil artık ilk patronu 3 koşunun 3'ünde geçiyor. Ölüm dalgası 5 → 6, rahat modda 7.7.
 - Bilinen: sıradan ve keşifçi profillerin koşusu kısaldı (23 → 16, 28 → 15 dalga).
 - Yayın görselleri: `yayin-gorsel/` (kapak, ekran-1..4, ikon, afiş).
+- 2b harcama senaryosu (`tools/harcama.gd`): oyunda yenilik ilk dakikalarda tükeniyor. Buna karşı patron desenleri sıraya göre değişiyor (halka, sarmal, ikisi); bedava oyuncunun en uzun yeniliksiz süresi 2.6 → 1.9 dk.
 - Aşama 5 (iki kişilik düello, ikinci arena) yapılmadı.
 
 ## Yedek
