@@ -1,0 +1,370 @@
+extends Node2D
+## Işık Kafesi ana sahnesi: durumlar (menü, oyun, duraklama, güçlendirme, bitiş), girdi, vuruş duraksaması,
+## ekran sarsıntısı ve deneme modu. Simülasyon logic/sim.gd içinde; burası yalnızca bağlar ve gösterir.
+## Geliştirici kancaları ("--" sonrası): --bot (deneme modunu doğrudan aç), --nosave, --sound,
+## --fps=N (N sn deneme modunda kare süresi ölçümü), --script="1 key enter;3 shot ad;5 quit".
+
+const Sim = preload("res://logic/sim.gd")
+const D = preload("res://logic/data.gd")
+const Bot = preload("res://logic/bot.gd")
+const Save = preload("res://logic/save.gd")
+const ArenaView = preload("res://view/arena_view.gd")
+const Fx = preload("res://view/fx.gd")
+const Hud = preload("res://view/hud.gd")
+const Audio = preload("res://view/audio.gd")
+
+const SAVE_PATH := "user://isik_kafesi.json"
+const CENTER := Vector2(640.0, 360.0)
+
+var sim
+var bot = null                       # deneme modunda girdi üreten bot
+var state := "menu"                  # menu | play | pause | over
+var save := {}
+var arena: Node2D
+var fx: Node2D
+var hud: Control
+var audio: Node
+var hitstop := 0.0
+var shake := 0.0
+var shake_off := Vector2.ZERO
+var args := {}
+var dev := false
+var no_save := false
+var new_best := false
+var demo_runs := 0
+var demo_best := 0
+var _pressed := {"slash": false, "dash": false, "parry": false}
+var _mouse_t := 99.0
+var _last_mouse := Vector2.ZERO
+var _script: Array = []
+var _t0 := 0
+var _fps_left := -1.0
+var _frame_ms: Array = []
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	dev = args.has("script") or args.has("fps") or args.has("bot")
+	no_save = dev or args.has("nosave")
+	_setup_input()
+	save = Save.load_data(SAVE_PATH) if not no_save else Save.DEFAULT.duplicate()
+	sim = Sim.create()
+	arena = ArenaView.new()
+	arena.position = CENTER
+	add_child(arena)
+	fx = Fx.new()
+	arena.add_child(fx)
+	arena.setup(self)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = Hud.new()
+	layer.add_child(hud)
+	hud.setup(self)
+	audio = Audio.new()
+	add_child(audio)
+	audio.setup(self)
+	_t0 = Time.get_ticks_msec()
+	if args.has("script"):
+		var acc := 0.0
+		for part in str(args.script).split(";", false):
+			var bits := part.strip_edges().split(" ", false)
+			if bits.size() >= 2:
+				acc = float(bits[0])
+				_script.append({"t": acc, "cmd": bits.slice(1)})
+	if args.has("bot") or args.has("fps"):
+		start_game(true)
+	if args.has("fps"):
+		_fps_left = float(args.fps)
+		Engine.max_fps = 0
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	set_state(state)
+
+
+# ------------------------------------------------------------------ girdi
+
+func _setup_input() -> void:
+	var map := {
+		"sol": [KEY_A, KEY_LEFT], "sag": [KEY_D, KEY_RIGHT], "yukari": [KEY_W, KEY_UP], "asagi": [KEY_S, KEY_DOWN],
+		"vur": [KEY_J, KEY_Z], "atil": [KEY_SPACE, KEY_SHIFT, KEY_L], "savus": [KEY_K, KEY_X, KEY_E], "durdur": [KEY_ESCAPE, KEY_P],
+	}
+	for act in map:
+		if not InputMap.has_action(act):
+			InputMap.add_action(act, 0.25)
+		for k in map[act]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(act, ev)
+	var joy_axes := {"sol": [JOY_AXIS_LEFT_X, -1.0], "sag": [JOY_AXIS_LEFT_X, 1.0], "yukari": [JOY_AXIS_LEFT_Y, -1.0], "asagi": [JOY_AXIS_LEFT_Y, 1.0]}
+	for act in joy_axes:
+		var jm := InputEventJoypadMotion.new()
+		jm.axis = joy_axes[act][0]
+		jm.axis_value = joy_axes[act][1]
+		InputMap.action_add_event(act, jm)
+	var dpad := {"sol": JOY_BUTTON_DPAD_LEFT, "sag": JOY_BUTTON_DPAD_RIGHT, "yukari": JOY_BUTTON_DPAD_UP, "asagi": JOY_BUTTON_DPAD_DOWN}
+	for act in dpad:
+		var jd := InputEventJoypadButton.new()
+		jd.button_index = dpad[act]
+		InputMap.action_add_event(act, jd)
+	var buttons := {"vur": [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER], "atil": [JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER],
+		"savus": [JOY_BUTTON_B, JOY_BUTTON_Y], "durdur": [JOY_BUTTON_START]}
+	for act in buttons:
+		for b in buttons[act]:
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = b
+			InputMap.action_add_event(act, jb)
+	var mouse := {"vur": MOUSE_BUTTON_LEFT, "savus": MOUSE_BUTTON_RIGHT}
+	for act in mouse:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = mouse[act]
+		InputMap.action_add_event(act, mb)
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion:
+		_mouse_t = 0.0
+	if ev.is_echo():
+		return
+	if state == "play" and bot == null:
+		if ev.is_action_pressed("vur"):
+			_pressed.slash = true
+		if ev.is_action_pressed("atil"):
+			_pressed.dash = true
+		if ev.is_action_pressed("savus"):
+			_pressed.parry = true
+	if ev.is_action_pressed("durdur"):
+		match state:
+			"play":
+				if bot != null:
+					set_state("menu")
+				elif sim.phase == "fight":
+					set_state("pause")
+			"pause":
+				set_state("play")
+			"over":
+				set_state("menu")
+		get_viewport().set_input_as_handled()
+		return
+	if state == "play" and bot != null and (ev is InputEventKey or ev is InputEventJoypadButton) and ev.is_pressed() and not dev:
+		set_state("menu")          # deneme modunu herhangi bir tuş bitirir
+		return
+	if state == "play" and sim.phase == "upgrade" and bot == null:
+		for i in 3:
+			if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_1 + i:
+				pick_upgrade(i)
+	if state == "over" and ev is InputEventKey and ev.pressed and ev.physical_keycode in [KEY_R, KEY_ENTER]:
+		start_game(false)
+
+
+func _gather_input() -> Dictionary:
+	var mv := Input.get_vector("sol", "sag", "yukari", "asagi")
+	var aim_v := Vector2.ZERO
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if stick.length() > 0.35:
+		aim_v = stick
+	elif _mouse_t < 2.0:
+		var mp := arena.get_local_mouse_position()
+		aim_v = mp - sim.p_pos
+	elif mv.length() > 0.2:
+		aim_v = mv                 # yalnız klavye: hareket yönüne vurur
+	var out := {"move": mv, "aim": aim_v, "slash": _pressed.slash, "dash": _pressed.dash, "parry": _pressed.parry}
+	_pressed = {"slash": false, "dash": false, "parry": false}
+	return out
+
+
+# ------------------------------------------------------------------ durumlar
+
+func start_game(demo: bool) -> void:
+	sim = Sim.create(0, bool(save.get("easy", false)) and not demo)
+	bot = Bot.new({}, randi()) if demo else null
+	hitstop = 0.0
+	new_best = false
+	fx.clear()
+	arena.reset()
+	hud.fade_in()
+	set_state("play")
+	if audio != null:
+		audio.play("wave")
+
+
+func set_state(s: String) -> void:
+	state = s
+	if hud != null:
+		hud.state_changed(s)
+	if audio != null:
+		audio.music_mode("combat" if s == "play" else "calm")
+
+
+func pick_upgrade(i: int) -> void:
+	if sim.choose(i):
+		if audio != null:
+			audio.play("upgrade")
+		hud.state_changed(state)
+
+
+func _finish_run() -> void:
+	if bot == null:
+		new_best = Save.record(save, sim.score, sim.wave, sim.easy)
+		if not no_save:
+			Save.save_data(SAVE_PATH, save)
+	set_state("over")
+
+
+func best_score() -> int:
+	return int(save.get("best_rahat" if bool(save.get("easy", false)) else "best", 0))
+
+
+func toggle_easy() -> void:
+	save.easy = not bool(save.get("easy", false))
+	if not no_save:
+		Save.save_data(SAVE_PATH, save)
+
+
+func toggle_sound() -> void:
+	save.sound = not bool(save.get("sound", true))
+	audio.set_enabled(save.sound)
+	if not no_save:
+		Save.save_data(SAVE_PATH, save)
+
+
+# ------------------------------------------------------------------ döngü
+
+func _physics_process(delta: float) -> void:
+	if state != "play":
+		return
+	if sim.phase == "upgrade":
+		if bot != null:
+			pick_upgrade(bot.choose(sim))
+		return
+	if hitstop > 0.0:
+		hitstop -= delta
+		return
+	var input: Dictionary = bot.think(sim, D.STEP) if bot != null else _gather_input()
+	sim.step(D.STEP, input)
+	for e in sim.events:
+		_on_event(e)
+	sim.events.clear()
+	if sim.phase == "dead":
+		if bot != null:
+			demo_runs += 1
+			demo_best = maxi(demo_best, sim.wave)
+			start_game(true)       # deneme modu kendiliğinden yeniden başlar
+		else:
+			_finish_run()
+
+
+func _process(delta: float) -> void:
+	_mouse_t += delta
+	if _fps_left > 0.0:
+		_frame_ms.append(delta * 1000.0)
+		_fps_left -= delta
+		if _fps_left <= 0.0:
+			_report_fps()
+	shake = maxf(shake - delta * 30.0, 0.0)
+	var s := shake * shake * 0.08
+	shake_off = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * minf(s, 14.0)
+	arena.position = CENTER + shake_off
+	_run_script()
+
+
+func _on_event(e: Dictionary) -> void:
+	match e.type:
+		"hitstop":
+			hitstop = maxf(hitstop, float(e.t))
+		"shake":
+			shake = maxf(shake, float(e.amount))
+	fx.on_event(e)
+	arena.on_event(e)
+	hud.on_event(e)
+	audio.on_event(e)
+
+
+# ------------------------------------------------------------------ geliştirici
+
+func _run_script() -> void:
+	if _script.is_empty():
+		return
+	var now := float(Time.get_ticks_msec() - _t0) / 1000.0
+	while not _script.is_empty() and now >= float(_script[0].t):
+		_run_cmd(_script.pop_front().cmd)
+
+
+func _run_cmd(c: PackedStringArray) -> void:
+	match c[0]:
+		"shot":
+			_shot(c[1])
+		"play":
+			start_game(false)
+		"demo":
+			start_game(true)
+		"menu":
+			set_state("menu")
+		"hud":
+			hud.visible = c[1] == "1"
+		"own":
+			bot = null                     # deneme koşusunu oyuncuya devret (görüntü için)
+		"hidehint":
+			hud.hint_l.visible = false
+		"easy":
+			toggle_easy()
+			hud.state_changed(state)
+		"pause":
+			set_state("pause")
+		"wave":
+			sim.enemies.clear()
+			sim.start_wave(int(c[1]))
+		"spawn":
+			sim.spawn_enemy(c[1], Vector2(float(c[2]), float(c[3])), false)
+		"upgrade":
+			sim.enemies.clear()            # gerçek dalga sonu gibi: alan temiz
+			sim.bullets.clear()
+			sim.budget = 0
+			sim.phase = "upgrade"
+			sim.offer = sim.roll_offer()
+			hud.state_changed(state)
+		"die":
+			sim.hp = 1
+			sim.invuln = 0.0
+			sim._hurt_player(sim.p_pos + Vector2(1, 0), "test")
+			for ev in sim.events:
+				_on_event(ev)
+			sim.events.clear()
+			_finish_run()
+		"window":
+			DisplayServer.window_set_size(Vector2i(int(c[1]), int(c[2])))
+		"key":
+			var ev := InputEventKey.new()
+			ev.physical_keycode = OS.find_keycode_from_string(c[1])
+			ev.keycode = ev.physical_keycode
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			var up := ev.duplicate()
+			up.pressed = false
+			Input.parse_input_event(up)
+		"info":
+			print("BILGI durum=%s faz=%s dalga=%d skor=%d can=%d dusman=%d mermi=%d oyun_sn=%.0f deneme_kosu=%d deneme_en_iyi=%d parcacik=%d bellek_mb=%.1f" % [state, sim.phase, sim.wave, sim.score, sim.hp, sim.enemies.size(), sim.bullets.size(), sim.time, demo_runs, demo_best, fx.count(), OS.get_static_memory_usage() / 1048576.0])
+		"quit":
+			get_tree().quit()
+
+
+func _shot(name_: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://ekran"))
+	img.save_png("res://ekran/%s.png" % name_)
+	print("EKRAN: res://ekran/%s.png" % name_)
+
+
+func _report_fps() -> void:
+	var a: Array = _frame_ms.duplicate()
+	a.sort()
+	var n := a.size()
+	var total := 0.0
+	for v in a:
+		total += v
+	var avg := total / float(maxi(n, 1))
+	print("FPS_OLCUM kare=%d ort_fps=%.1f ort_ms=%.2f medyan_ms=%.2f p99_ms=%.2f maks_ms=%.2f dusman=%d mermi=%d parcacik=%d cizim=%d" % [
+		n, 1000.0 / avg, avg, a[n / 2], a[int(n * 0.99)], a[n - 1], sim.enemies.size(), sim.bullets.size(), fx.count(),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+	get_tree().quit()

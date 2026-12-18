@@ -1,0 +1,401 @@
+extends Control
+## Arayüz: yan paneller (skor, çarpan, rekor, dalga | can, atılma, savuşturma, güçler) ve ortadaki ekranlar
+## (menü, duraklatma, güç seçimi, oyun sonu). Düğmeler odaklanabilir: klavye/oyun kolu ile gezilir.
+
+const D = preload("res://logic/data.gd")
+
+const CYAN := Color(0.4, 0.95, 1.0)
+const GOLD := Color(1.0, 0.9, 0.5)
+const DIM := Color(0.55, 0.7, 0.9)
+const RED := Color(1.0, 0.35, 0.4)
+
+var main
+var ui_theme: Theme
+var score_l: Label
+var mult_l: Label
+var best_l: Label
+var wave_l: Label
+var left_l: Label
+var ups_l: Label
+var banner: Label
+var banner_t := 0.0
+var menu: PanelContainer
+var pause_p: PanelContainer
+var up_p: PanelContainer
+var up_title: Label
+var up_buttons: Array = []
+var over_p: PanelContainer
+var over_l: Label
+var sound_b: Button
+var easy_b: Button
+var hint_l: Label
+var _mult_shown := 1.0
+var _score_shown := 0.0
+var _hurt_flash := 0.0
+var _fade := 0.0
+
+
+func fade_in() -> void:
+	_fade = 1.0
+
+
+func setup(p_main) -> void:
+	main = p_main
+	position = Vector2.ZERO
+	size = Vector2(1280, 720)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_theme = _make_theme()
+	theme = ui_theme
+	_build_panels()
+	_build_overlays()
+
+
+func _box(bg: Color, border: Color, bw: int, radius: int = 6, pad: float = 14.0) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = bg
+	b.border_color = border
+	b.set_border_width_all(bw)
+	b.set_corner_radius_all(radius)
+	b.content_margin_left = pad
+	b.content_margin_right = pad
+	b.content_margin_top = pad * 0.6
+	b.content_margin_bottom = pad * 0.6
+	return b
+
+
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font_size = 18
+	t.set_color("font_color", "Label", Color(0.9, 0.96, 1.0))
+	t.set_color("font_outline_color", "Label", Color(0.0, 0.05, 0.15))
+	t.set_constant("outline_size", "Label", 4)
+	t.set_stylebox("panel", "PanelContainer", _box(Color(0.01, 0.03, 0.08, 0.92), Color(0.3, 0.6, 1.0, 0.8), 2, 8, 24.0))
+	t.set_stylebox("normal", "Button", _box(Color(0.02, 0.08, 0.16), Color(0.3, 0.6, 1.0, 0.7), 2))
+	t.set_stylebox("hover", "Button", _box(Color(0.04, 0.16, 0.28), CYAN, 2))
+	t.set_stylebox("focus", "Button", _box(Color(0.05, 0.2, 0.32), Color(1, 1, 1), 3))
+	t.set_stylebox("pressed", "Button", _box(Color(0.1, 0.3, 0.4), CYAN, 3))
+	t.set_color("font_color", "Button", Color(0.85, 0.95, 1.0))
+	t.set_color("font_hover_color", "Button", Color(1, 1, 1))
+	t.set_color("font_focus_color", "Button", Color(1, 1, 1))
+	t.set_font_size("font_size", "Button", 20)
+	return t
+
+
+func _label(text: String, size_: int, col: Color = Color(0.9, 0.96, 1.0)) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size_)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+
+func _button(text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(260, 44)
+	b.pressed.connect(cb)
+	b.pressed.connect(func() -> void:
+		if main.audio != null:
+			main.audio.play("ui"))
+	return b
+
+
+func _build_panels() -> void:
+	var lv := VBoxContainer.new()
+	lv.position = Vector2(34, 44)
+	lv.add_theme_constant_override("separation", 2)
+	add_child(lv)
+	lv.add_child(_label("IŞIK KAFESİ", 16, DIM))
+	lv.add_child(_spacer(18))
+	lv.add_child(_label("SKOR", 16, DIM))
+	score_l = _label("0", 44, Color.WHITE)
+	lv.add_child(score_l)
+	mult_l = _label("x1.0", 26, GOLD)
+	lv.add_child(mult_l)
+	lv.add_child(_spacer(26))
+	best_l = _label("", 16, DIM)
+	lv.add_child(best_l)
+	lv.add_child(_spacer(26))
+	lv.add_child(_label("DALGA", 16, DIM))
+	wave_l = _label("1", 40, CYAN)
+	lv.add_child(wave_l)
+	left_l = _label("", 16, DIM)
+	lv.add_child(left_l)
+
+	var rv := VBoxContainer.new()
+	rv.position = Vector2(988, 44)
+	rv.add_theme_constant_override("separation", 2)
+	add_child(rv)
+	rv.add_child(_label("CAN", 16, DIM))
+	rv.add_child(_spacer(40))
+	rv.add_child(_label("ATILMA", 16, DIM))
+	rv.add_child(_spacer(22))
+	rv.add_child(_label("SAVUŞTURMA", 16, DIM))
+	rv.add_child(_spacer(30))
+	rv.add_child(_label("GÜÇLER", 16, DIM))
+	ups_l = _label("", 15, Color(0.8, 0.92, 1.0))
+	rv.add_child(ups_l)
+
+	hint_l = _label("", 14, DIM)
+	hint_l.position = Vector2(0, 690)
+	hint_l.size = Vector2(1280, 24)
+	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(hint_l)
+	banner = _label("", 40, Color.WHITE)
+	banner.position = Vector2(320, 300)
+	banner.size = Vector2(640, 60)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.modulate.a = 0.0
+	add_child(banner)
+
+
+func _spacer(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(10, h)
+	return c
+
+
+func _center_panel(w: float) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(w, 0)
+	p.visible = false
+	add_child(p)
+	return p
+
+
+func _place(p: PanelContainer) -> void:
+	p.reset_size()
+	p.position = Vector2((1280.0 - p.size.x) * 0.5, (720.0 - p.size.y) * 0.5)
+
+
+func _build_overlays() -> void:
+	# ana menü
+	menu = _center_panel(520)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	menu.add_child(v)
+	var title := _label("IŞIK KAFESİ", 52, CYAN)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	var sub := _label("Kare bir ışık kafesi. Her yönden gelirler.", 16, DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	v.add_child(_spacer(10))
+	var play := _button("Oyna", func() -> void: main.start_game(false))
+	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(play)
+	var demo := _button("İzle (kendi kendine oynar)", func() -> void: main.start_game(true))
+	demo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(demo)
+	easy_b = _button("Zorluk: Normal", func() -> void:
+		main.toggle_easy()
+		_refresh_sound())
+	easy_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(easy_b)
+	sound_b = _button("Ses: Açık", func() -> void:
+		main.toggle_sound()
+		_refresh_sound())
+	sound_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(sound_b)
+	var quit_b := _button("Çıkış", func() -> void: main.get_tree().quit())
+	quit_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	quit_b.visible = not OS.has_feature("web")  # tarayıcıda sekme oyunun içinden kapatılamaz
+	v.add_child(quit_b)
+	v.add_child(_spacer(6))
+	var help := _label("Hareket: WASD / ok tuşları / sol çubuk\nVur: Sol tık · J · X        Atıl: Boşluk · Shift · A\nSavuştur: Sağ tık · K · B     Nişan: fare · sağ çubuk\nÜç vuruşluk kombonun sonu kalkanı kırar. Duraklat: Esc · P · Start", 14, DIM)
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(help)
+
+	# duraklatma
+	pause_p = _center_panel(400)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 12)
+	pause_p.add_child(pv)
+	var pt := _label("DURAKLATILDI", 34, CYAN)
+	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pv.add_child(pt)
+	var cont := _button("Devam", func() -> void: main.set_state("play"))
+	cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pv.add_child(cont)
+	var tomenu := _button("Ana menü", func() -> void: main.set_state("menu"))
+	tomenu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pv.add_child(tomenu)
+
+	# güç seçimi
+	up_p = _center_panel(600)
+	var uv := VBoxContainer.new()
+	uv.add_theme_constant_override("separation", 10)
+	up_p.add_child(uv)
+	up_title = _label("", 26, GOLD)
+	up_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	uv.add_child(up_title)
+	var sub2 := _label("Bir güç seç (1 · 2 · 3 ya da tıkla)", 15, DIM)
+	sub2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	uv.add_child(sub2)
+	for i in 3:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(540, 76)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 18)
+		b.pressed.connect(main.pick_upgrade.bind(i))
+		uv.add_child(b)
+		up_buttons.append(b)
+
+	# oyun sonu
+	over_p = _center_panel(460)
+	var ov := VBoxContainer.new()
+	ov.add_theme_constant_override("separation", 12)
+	over_p.add_child(ov)
+	var ot := _label("KAFES KAPANDI", 36, RED)
+	ot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ov.add_child(ot)
+	over_l = _label("", 20)
+	over_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ov.add_child(over_l)
+	var again := _button("Yeniden (R)", func() -> void: main.start_game(false))
+	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ov.add_child(again)
+	var m2 := _button("Ana menü (Esc)", func() -> void: main.set_state("menu"))
+	m2.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ov.add_child(m2)
+
+
+func _refresh_sound() -> void:
+	sound_b.text = "Ses: Açık" if bool(main.save.get("sound", true)) else "Ses: Kapalı"
+	easy_b.text = "Zorluk: Rahat (+3 can, yarım puan)" if bool(main.save.get("easy", false)) else "Zorluk: Normal"
+
+
+func state_changed(s: String) -> void:
+	menu.visible = s == "menu"
+	pause_p.visible = s == "pause"
+	over_p.visible = s == "over"
+	up_p.visible = s == "play" and main.sim.phase == "upgrade" and main.bot == null
+	_refresh_sound()
+	if menu.visible:
+		_place(menu)
+		menu.get_child(0).get_child(3).grab_focus()
+	if pause_p.visible:
+		_place(pause_p)
+		pause_p.get_child(0).get_child(1).grab_focus()
+	if over_p.visible:
+		var sim = main.sim
+		var t := "Skor: %d\nDalga: %d   ·   Öldürülen: %d\nRekor%s: %d" % [sim.score, sim.wave, sim.kills, " (Rahat)" if sim.easy else "", main.best_score()]
+		if main.new_best:
+			t = "YENİ REKOR!\n" + t
+		over_l.text = t
+		_place(over_p)
+		over_p.get_child(0).get_child(2).grab_focus()
+	if up_p.visible:
+		_fill_upgrades()
+	hint_l.text = "İzleme modu — herhangi bir tuş: menü" if (s == "play" and main.bot != null) else ""
+
+
+func _fill_upgrades() -> void:
+	var sim = main.sim
+	up_title.text = "DALGA %d TEMİZLENDİ" % sim.wave
+	for i in 3:
+		var b: Button = up_buttons[i]
+		if i < sim.offer.size():
+			var k: String = sim.offer[i]
+			if D.REPEATABLE.has(k):
+				var r: Dictionary = D.REPEATABLE[k]
+				b.text = "%d.  %s\n      %s" % [i + 1, r.name, r.desc]
+			else:
+				var u: Dictionary = D.UPGRADES[k]
+				var lv: int = sim.lvl(k)
+				b.text = "%d.  %s  (%d/%d)\n      %s" % [i + 1, u.name, lv + 1, int(u.max), u.desc]
+			b.visible = true
+		else:
+			b.visible = false
+	if sim.offer.is_empty():
+		up_buttons[0].visible = true
+		up_buttons[0].text = "Tüm güçler en üst düzeyde — devam"
+	_place(up_p)
+	up_buttons[0].grab_focus()
+
+
+func on_event(e: Dictionary) -> void:
+	match e.type:
+		"wave_start":
+			_banner("DALGA %d" % e.wave, CYAN)
+		"boss":
+			_banner("ÇEKİRDEK GELİYOR", GOLD)
+		"wave_clear":
+			if main.bot == null:
+				state_changed(main.state)
+		"hurt":
+			_hurt_flash = 1.0
+
+
+func _banner(t: String, col: Color) -> void:
+	banner.text = t
+	banner.add_theme_color_override("font_color", col)
+	banner_t = 1.6
+
+
+func _process(dt: float) -> void:
+	var sim = main.sim
+	if sim == null:
+		return
+	_score_shown = move_toward(_score_shown, float(sim.score), maxf(60.0, absf(float(sim.score) - _score_shown) * 8.0) * dt)
+	if sim.score < int(_score_shown):
+		_score_shown = float(sim.score)
+	score_l.text = str(int(_score_shown))
+	_mult_shown = lerpf(_mult_shown, sim.mult, 1.0 - exp(-10.0 * dt))
+	mult_l.text = "x%.1f" % _mult_shown
+	mult_l.add_theme_font_size_override("font_size", int(24 + 10 * clampf((_mult_shown - 1.0) / 4.0, 0.0, 1.0)))
+	best_l.text = ("REKOR (RAHAT)  %d" if sim.easy else "REKOR  %d") % main.best_score()
+	wave_l.text = str(sim.wave)
+	left_l.text = "kalan: %d" % (sim.enemies.size() + _budget_left_estimate(sim))
+	var lines := PackedStringArray()
+	for k in D.UPGRADE_ORDER:
+		if sim.lvl(k) > 0:
+			lines.append("%s %s" % [D.UPGRADES[k].name, "•".repeat(sim.lvl(k))])
+	ups_l.text = "\n".join(lines) if not lines.is_empty() else "—"
+	if banner_t > 0.0:
+		banner_t -= dt
+		banner.modulate.a = clampf(banner_t / 0.4, 0.0, 1.0) if banner_t < 0.4 else minf(banner.modulate.a + dt * 6.0, 1.0)
+	else:
+		banner.modulate.a = 0.0
+	_hurt_flash = maxf(_hurt_flash - dt * 2.0, 0.0)
+	_fade = maxf(_fade - dt * 2.5, 0.0)
+	queue_redraw()
+
+
+func _budget_left_estimate(sim) -> int:
+	return int(ceil(float(sim.budget) / 1.8))
+
+
+func _draw() -> void:
+	var sim = main.sim
+	if sim == null:
+		return
+	# can elmasları
+	var x0 := 992.0
+	var y0 := 78.0
+	for i in sim.max_hp:
+		var c := Vector2(x0 + 14.0 + float(i) * 30.0, y0)
+		var pts := PackedVector2Array([c + Vector2(0, -11), c + Vector2(10, 0), c + Vector2(0, 11), c + Vector2(-10, 0), c + Vector2(0, -11)])
+		if i < sim.hp:
+			draw_colored_polygon(pts, Color(1.0, 0.35, 0.45, 0.85))
+			draw_polyline(pts, Color(1.0, 0.7, 0.75), 2.0)
+		else:
+			draw_polyline(pts, Color(0.5, 0.25, 0.3, 0.8), 2.0)
+	if _fade > 0.0:
+		draw_rect(Rect2(-200, -200, 1680, 1120), Color(0.0, 0.0, 0.02, _fade))
+	if _hurt_flash > 0.0:
+		draw_rect(Rect2(0, 0, 1280, 720), Color(1.0, 0.1, 0.15, _hurt_flash * 0.12))
+	# bekleme çubukları
+	var dash_k: float = 1.0 - sim.dash_cd / sim.dash_cooldown()
+	_bar(Vector2(992, 140), dash_k, CYAN)
+	var parry_k: float = 1.0 - sim.parry_cd / D.PARRY_COOLDOWN
+	_bar(Vector2(992, 186), parry_k, Color(0.9, 1.0, 1.0))
+	# çarpan erime çubuğu
+	var hold_k: float = clampf(sim.mult_hold / D.MULT_HOLD, 0.0, 1.0) if sim.mult > 1.01 else 0.0
+	_bar(Vector2(38, 214), hold_k, GOLD, 160.0)
+
+
+func _bar(p: Vector2, k: float, col: Color, w: float = 230.0) -> void:
+	draw_rect(Rect2(p, Vector2(w, 8)), Color(col, 0.15))
+	draw_rect(Rect2(p, Vector2(w * clampf(k, 0.0, 1.0), 8)), Color(col, 0.9 if k >= 1.0 else 0.55))
