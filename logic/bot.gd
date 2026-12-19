@@ -75,6 +75,7 @@ func think(sim, dt: float) -> Dictionary:
 		var rel2: Vector2 = p - e.pos
 		var d2: float = rel2.length()
 		if (e.kind == "mizrak" and (e.state == "charge" or (e.state == "aim" and e.t < 0.15)) and d2 < 260.0) \
+				or (e.kind == "koc" and (e.state == "charge" or (e.state == "aim" and e.t < 0.25)) and d2 < 420.0) \
 				or (e.kind == "kalkan" and e.state == "bash" and d2 < 90.0):
 			if Vector2.from_angle(e.angle).dot(rel2.normalized()) > 0.85:
 				danger += rel2.normalized()

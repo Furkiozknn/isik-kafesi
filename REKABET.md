@@ -214,3 +214,8 @@ Kaynak: `steamcommunity.com/app/<ID>/reviews`, en çok oy alan ve en yeni İngil
   - Web dışa aktarımında yeni görünüm.
   - Gerçek oyun kolu.
 - **Yedek:** önce `vektor-arena_20261218-175339_gorsel-oncesi.zip`; sonra `vektor-arena_20261218-184212_rekabet-sonrasi.zip`.
+
+## 8. İkinci tur (2026-12-19)
+- Fark tablosunun 4. maddesi (patron çeşitliliği) yapıldı: ikinci patron Koç, patronlar sırayla geliyor. Ayrıntı DURUM.md'de.
+- Acemi için ilk koşu ipuçları ve oyun sonunda ölüm nedeni dersi eklendi.
+- 5. madde (aynı ekranda eşzamanlı 2 oyuncu) hâlâ yapılmadı: büyük iş, yüksek risk.

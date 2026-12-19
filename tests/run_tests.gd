@@ -22,7 +22,7 @@ func ok(cond: bool, what: String) -> void:
 func _init() -> void:
 	var tests := ["test_geometri", "test_hareket", "test_atilma", "test_kesik", "test_kombo", "test_kalkan", "test_hasar",
 		"test_savus_mermi", "test_savus_mizrak", "test_bolunen", "test_dusman_davranis", "test_dalga", "test_dogus_yonu",
-		"test_skor", "test_guclendirme", "test_merhamet", "test_savus_sayim", "test_rekor", "test_bot_uzun", "test_derleme"]
+		"test_skor", "test_guclendirme", "test_merhamet", "test_savus_sayim", "test_rekor", "test_bot_uzun", "test_derleme", "test_koc"]
 	for t in tests:
 		var before := failed
 		var t0 := Time.get_ticks_msec()
@@ -314,6 +314,51 @@ func test_dalga() -> bool:
 		if e.kind == "cekirdek":
 			boss = true
 	ok(boss, "5. dalgada patron")
+	return true
+
+
+## İkinci patron: 10. dalgada Koç; nişan, hücum, duvarda halka mermi ve yorulma; savuşturma hücumu keser.
+func test_koc() -> bool:
+	var s10 = Sim.create(3)
+	s10.start_wave(10)
+	var kinds := []
+	for e in s10.enemies:
+		kinds.append(e.kind)
+	ok("koc" in kinds and not ("cekirdek" in kinds), "10. dalgada Koc")
+	var s15 = Sim.create(3)
+	s15.start_wave(15)
+	ok(s15.enemies.any(func(e): return e.kind == "cekirdek"), "15. dalgada yine Cekirdek")
+	var s = empty_sim()
+	s.wave = 10
+	var k = s.spawn_enemy("koc", Vector2(200, 0), false)
+	s.p_pos = Vector2(-150, 0)
+	var seen := {}
+	var shots := 0
+	for i in 400:
+		s.step(D.STEP, NO)
+		seen[k.state] = true
+		if k.state == "tired" and shots == 0:
+			for b in s.bullets:
+				if b.owner == "enemy":
+					shots += 1
+		s.p_pos = Vector2(-150, 120)       # oyuncu yolundan çekildi
+		s.invuln = 1.0
+		if shots > 0:
+			break
+	ok(seen.has("aim") and seen.has("charge") and seen.has("tired"), "nisan-hucum-yorgun dongusu")
+	ok(shots >= 7, "duvara carpinca halka mermi (%d)" % shots)
+	ok(k.pos.x < -D.HALF + k.r + 10.0, "duvara kadar gitti")
+	# savuşturma hücumu keser
+	var s2 = empty_sim()
+	s2.wave = 10
+	var k2 = s2.spawn_enemy("koc", Vector2(120, 0), false)
+	k2.state = "charge"
+	k2.t = 1.0
+	k2.aim = Vector2.LEFT
+	s2.p_pos = Vector2(95, 0)
+	s2.parry_t = 0.1
+	s2._contacts()
+	ok(k2.state == "tired" and k2.stun > 0.0, "savusturma Koc'u sersemletti")
 	return true
 
 

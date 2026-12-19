@@ -12,7 +12,7 @@ const D = preload("res://logic/data.gd")
 
 const LIMIT := 1500.0
 const SKILL := {"react": 0.22, "parry": 0.3, "dodge": 0.5, "aggro": 0.6, "noise": 0.25}
-const KINDS := ["avci", "mizrak", "nisanci", "bolunen", "kalkan", "cekirdek"]
+const KINDS := ["avci", "mizrak", "nisanci", "bolunen", "kalkan", "cekirdek", "koc"]
 
 
 func _init() -> void:
@@ -96,7 +96,7 @@ func play(level: String, seed_value: int) -> Dictionary:
 				last_new = sim.time
 				if seen.size() == KINDS.size() and t_kinds < 0.0:
 					t_kinds = sim.time
-			elif e.type == "kill" and e.kind == "cekirdek":
+			elif e.type == "kill" and e.kind in ["cekirdek", "koc"]:
 				if t_boss < 0.0:
 					t_boss = sim.time
 				if sim.wave / D.BOSS_EVERY <= 3:      # her yeni desenli patron bir yenilik

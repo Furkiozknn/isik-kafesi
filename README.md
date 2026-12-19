@@ -25,7 +25,7 @@ power-up between waves.
 
 ## Özellikler
 
-- Altı düşman türü ve bir patron, dalga dalga artan zorluk
+- Altı düşman türü ve iki patron (Çekirdek ve Koç), dalga dalga artan zorluk
 - Dokuz güçlendirme, skor çarpanı, yerel rekor
 - Rahat mod (daha fazla can, daha yavaş mermi, ayrı rekor)
 - Günlük koşu: aynı gün herkes aynı başlangıçla oynar, günlük rekor ayrı tutulur
@@ -53,6 +53,7 @@ Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayl
 
 ## Sürüm
 
+- `v0.3.0`: ikinci patron Koç (10. dalga), ilk koşularda ipucu satırı, oyun sonunda "son darbe" dersi, küçük ekran düzeni.
 - `v0.2.0`: yeni neon görünüm, günlük koşu ve iki kişilik sıralı düello.
 - `v0.1.0`: ilk oynanabilir prototip ve tarayıcı (web) sürümü.
 

@@ -95,7 +95,7 @@ func on_event(e: Dictionary) -> void:
 		"hit":
 			play("hit", -2.0, 1.25 if e.dead else 1.0)
 		"kill":
-			play("boss_die" if e.kind == "cekirdek" else "kill", -1.0, rng.randf_range(0.9, 1.15))
+			play("boss_die" if e.kind in ["cekirdek", "koc"] else "kill", -1.0, rng.randf_range(0.9, 1.15))
 		"parry":
 			play("parry")
 		"parry_try":

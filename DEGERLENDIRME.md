@@ -124,8 +124,8 @@ Gerçek insanın gerçek parayla nasıl davranacağı test edilemez.
 - **İlk 60 sn:** menüde kontroller yazıyor, dalga 1'de ortalama hasar 0–0.3.
 
 ## Çözülmemiş
-- İçerik derinliği (yeni düşman, ikinci patron, kalıcı ilerleme): kapsam dışı bırakıldı, oyunu şişirmemek için.
-- Acemi koşusu hâlâ kısa (1.4–2.1 dk): öğretici ipucu yok.
+- İçerik derinliği: ikinci patron Koç 2026-12-19'da eklendi. Yeni düşman türü ve kalıcı ilerleme hâlâ yok.
+- Acemi koşusu hâlâ kısa (1.4–2.1 dk). 2026-12-19'da ilk koşu ipuçları ve ölüm nedeni dersi eklendi; bot profili ipucu okumadığı için etkisi ölçülemez.
 - Sıradan ve keşifçinin kısalma nedeni ayrıştırılmadı.
 
 ## Yapılmayan testler

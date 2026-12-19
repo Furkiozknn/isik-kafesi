@@ -44,7 +44,10 @@ const ENEMIES := {
 	"kirinti": {"name": "Kırıntı", "r": 7.0, "hp": 1, "speed": 190.0, "cost": 0, "score": 5, "from": 99},
 	"kalkan": {"name": "Kalkan", "r": 15.0, "hp": 3, "speed": 88.0, "cost": 3, "score": 40, "from": 6},
 	"cekirdek": {"name": "Çekirdek", "r": 38.0, "hp": 40, "speed": 60.0, "cost": 0, "score": 500, "from": 99},
+	"koc": {"name": "Koç", "r": 30.0, "hp": 40, "speed": 75.0, "cost": 0, "score": 500, "from": 99},
 }
+## Patronlar sırayla gelir: 5. dalga Çekirdek, 10. Koç, 15. Çekirdek...
+const BOSSES := ["cekirdek", "koc"]
 const SPAWN_TIME := 0.8              # doğuş uyarısı
 const SPAWN_SAFE := 170.0            # oyuncuya bu kadar yakında doğmaz
 const BULLET_SPEED := 235.0
@@ -54,7 +57,7 @@ const BOSS_EVERY := 5
 # ---- güçlendirmeler: max = kaç kez alınabilir
 const UPGRADES := {
 	"keskin": {"name": "Keskin Kenar", "desc": "Kesik hasarı +1", "max": 2},
-	"genis": {"name": "Geniş Yay", "desc": "Kesik yayı +20°, menzil +8", "max": 2},
+	"genis": {"name": "Geniş Yay", "desc": "Kesik yayı +20 derece, menzil +8", "max": 2},
 	"cevik": {"name": "Çevik", "desc": "Atılma bekleme süresi -%25", "max": 2},
 	"can": {"name": "Sağlam Çekirdek", "desc": "En yüksek can +1, canı doldurur", "max": 3},
 	"yansit": {"name": "Ayna", "desc": "Savuşturma penceresi uzar, yansıyan mermi delip geçer", "max": 2},
@@ -66,7 +69,7 @@ const UPGRADES := {
 ## Bütün güçler dolunca (ya da havuz 3'ten azsa) çıkan tekrarlanabilir kartlar.
 const REPEATABLE := {
 	"onar": {"name": "Onarım", "desc": "1 can doldurur", "max": 999},
-	"odul": {"name": "Işık Payı", "desc": "Anında 150 × dalga puan", "max": 999},
+	"odul": {"name": "Işık Payı", "desc": "Anında 150 x dalga puan", "max": 999},
 }
 const EASY_HP := 3                    # Rahat modda ek can
 const EASY_SCORE := 0.5               # Rahat modda puan çarpanı

@@ -28,6 +28,7 @@ const DUSMAN := {
 	"bolunen": Color("#b8ff3a"),
 	"kalkan": Color("#ff6a4d"),
 	"cekirdek": Color("#ffd84a"),
+	"koc": Color("#ff8a5c"),
 }
 const KALKAN_YAYI := Color("#f1e6ff")
 const DUSMAN_MERMI := Color("#ff4fd8")

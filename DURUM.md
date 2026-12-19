@@ -44,6 +44,27 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - **Yayındakiler (v0.1.0) eski görünümde.** Yeni web dışa aktarımı ve yayın üst oturumda.
 - **Test edilmeyen:** yayındaki sürümün gerçek girdiyle oynanması (Chrome uzantısı bağlı değildi) ve yeni modların insan eliyle denenmesi.
 
+## Rekabet eksikleri ve küçük ekran (2026-12-19)
+- **İkinci patron, Koç.** REKABET.md'de en sık şikâyet "hep aynı patron"du; Koç bu yüzden eklendi.
+  - Patronlar sırayla gelir: 5. dalgada Çekirdek, 10. dalgada Koç, 15. dalgada yine Çekirdek. Çekirdek'in desen sırası (halka, sarmal, ikisi) korundu.
+  - Koç uzun bir nişan çizgisi gösterir; son 0,3 sn yön kilitlenir. Sonra duvara kadar hücum eder.
+  - Duvara çarpınca geriye 7 mermilik yelpaze saçar (öfkeliyken 9) ve 1,7 sn yorulur; vurma fırsatı budur.
+  - Her 9 sn bir avcı çağırır, öfkeliyken mızrak çağırır. Savuşturma hücumu keser.
+  - Bot Koç'un hücum çizgisinden kaçıyor.
+  - 8 profil, 3 koşu, ölüm dalgası (önce → sonra): sıradan 16,0 → 15,3; acemi 6,0 → 6,0; hırslı 63 → 68; yayıncı 47,3 → 47,7. Koç'un payı hırslıda 8, yayıncıda 13 hasar. Dengeyi bozmadı.
+- **Acemi için öğretim** (DEGERLENDIRME'de "öğretici ipucu yok" eksiği):
+  - İlk 3 koşuda alt satırda sırayla 4 ipucu çıkar: vur ve kombo, atılma, savuşturma, çarpan.
+  - Oyun sonu panelinde son darbenin kaynağına göre tek satırlık ders var ("Son darbe: Nişancı mermisi. Savuştur..."). Her düşman türünün ve mermilerin dersi var; bunu `tools/glif.gd` denetliyor.
+- **Küçük ekran:**
+  - 1280×720'nin altındaki pencerelerde küçük yazılar büyür: ekranda en az ~11 piksel, en çok 1,6 kat.
+  - Yan paneldeki çubuklar ve can elmasları büyüyen yazının altına kayar.
+  - 640×360'ta menü açıkken yan paneller gizlenir (menü onların üstüne taşıyordu). Menü aralıkları daralır.
+  - `tools/kucuk.sh` 960×540 ve 640×360'ta menü, ipucu, oyun, güç seçimi, duraklatma, oyun sonu ve düello ekranlarını çeker.
+- **Yazı tipi:** web'deki tek yazı tipi Open Sans SemiBold. Arayüz metinlerindeki bütün karakterler onda var (`tools/glif.gd`: eksik 0). Ok ya da simge karakteri yoktu. Güç düzeyi noktaları "+", boş satır "—" yerine "-", derece ve çarpı işaretleri yazıya çevrildi.
+- **Testler:** 127 geçti, 0 kaldı (yeni: `test_koc`). Bütün betikler derleniyor.
+- **Önerilen sürüm:** v0.3.0. README notu: "v0.3.0: ikinci patron Koç, ilk koşu ipuçları, ölüm nedeni dersi, küçük ekran düzeni."
+- **Test edilmeyen:** web dışa aktarımı (görüntüler masaüstü penceresinden) ve insan eliyle oynama.
+
 ## Yedek
 - `_yedek/vektor-arena_20261218-080229_asama1-4.zip`
 - `_yedek/vektor-arena_20261218-081015_degerlendirme-oncesi.zip`

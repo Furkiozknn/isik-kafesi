@@ -68,7 +68,7 @@ func on_event(e: Dictionary) -> void:
 			ring(e.pos, 6.0, 26.0, Color(P.OYUNCU_CEKIRDEK, 0.8), 0.18, 2.0)
 		"kill":
 			var col2: Color = P.dusman(e.kind)
-			var big: bool = e.kind == "cekirdek"
+			var big: bool = e.kind in ["cekirdek", "koc"]
 			shatter(e.pos, e.r, col2, 16 if big else 6)
 			burst(e.pos, col2, 50 if big else 16, 520.0 if big else 300.0)
 			ring(e.pos, e.r, e.r * (6.0 if big else 3.2), Color(col2, 0.8), 0.5 if big else 0.32, 3.0)

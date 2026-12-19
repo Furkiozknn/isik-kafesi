@@ -356,6 +356,8 @@ func _run_cmd(c: PackedStringArray) -> void:
 			bot = null                     # deneme koşusunu oyuncuya devret (görüntü için)
 		"hidehint":
 			hud.hint_l.visible = false
+		"runs":
+			save.runs = int(c[1])          # ilk koşu ipuçlarını görüntülemek için (yalnız bellekte)
 		"easy":
 			toggle_easy()
 			hud.state_changed(state)
@@ -376,7 +378,7 @@ func _run_cmd(c: PackedStringArray) -> void:
 		"die":
 			sim.hp = 1
 			sim.invuln = 0.0
-			sim._hurt_player(sim.p_pos + Vector2(1, 0), "test")
+			sim._hurt_player(sim.p_pos + Vector2(1, 0), c[1] if c.size() > 1 else "test")   # die [kaynak]
 			for ev in sim.events:
 				_on_event(ev)
 			sim.events.clear()

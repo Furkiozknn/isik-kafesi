@@ -91,7 +91,7 @@ func play(cfg: Dictionary, seed_value: int, easy: bool) -> Dictionary:
 				"parry", "guard_break":
 					big += 1
 				"kill":
-					if e.kind == "cekirdek":
+					if e.kind in ["cekirdek", "koc"]:
 						boss_kills += 1
 						big += 3
 					elif sim.mult >= 3.0:

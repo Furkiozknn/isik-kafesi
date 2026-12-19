@@ -10,6 +10,26 @@ const GOLD := P.ALTIN
 const DIM := P.YAZI_SOLUK
 const RED := P.HASAR
 
+## Oyun sonunda son darbeye göre tek satırlık ders (haksız ölüm hissini azaltır)
+const TIPS := {
+	"mermi": "Son darbe: Nişancı mermisi.\nSavuştur (sağ tık, K, B) mermiyi geri yollar.",
+	"avci": "Son darbe: Avcı.\nKalabalıkta atıl (Boşluk): atılırken dokunulmazsın.",
+	"mizrak": "Son darbe: Mızrak hücumu.\nNişan alırken son anda kilitlenir; o an yana atıl.",
+	"nisanci": "Son darbe: Nişancı.\nYakında zayıftır; önce onu temizle.",
+	"bolunen": "Son darbe: Bölünen.\nÖlünce hızlı kırıntılara ayrılır; vurunca geri çekil.",
+	"kirinti": "Son darbe: Kırıntı.\nÇok hızlıdır; geniş kesikle toplu vur.",
+	"kalkan": "Son darbe: Kalkan.\nÖnden vuruş işlemez; üç vuruşluk kombonun sonu kalkanı kırar.",
+	"cekirdek": "Son darbe: Çekirdek (patron).\nAteş halkasında boşluk var; atılarak içinden geç.",
+	"koc": "Son darbe: Koç (patron).\nÇizgiden çekil; duvara çarpınca yorulur, o an vur.",
+}
+## İlk 3 koşuda sırayla gösterilen ipuçları: [başlangıç sn, bitiş sn, metin]
+const FIRST_TIPS := [
+	[2.0, 8.0, "Vur: sol tık, J ya da X. Üst üste üç vuruşun sonuncusu güçlüdür."],
+	[10.0, 16.0, "Atıl: Boşluk ya da Shift. Atılırken hiçbir şey sana dokunamaz."],
+	[18.0, 24.0, "Savuştur: sağ tık ya da K. Mermiyi tam zamanında karşılarsan geri döner."],
+	[27.0, 33.0, "Öldürdükçe çarpan artar; 3 saniye öldürmezsen erimeye başlar."],
+]
+
 var main
 var ui_theme: Theme
 var score_l: Label
@@ -33,6 +53,12 @@ var again_b: Button
 var sound_b: Button
 var easy_b: Button
 var hint_l: Label
+var lv: VBoxContainer
+var rv: VBoxContainer
+var can_l: Label
+var dash_l: Label
+var parry_l: Label
+var _small := false             # pencere 1280x720'nin %75'inden küçük
 var _mult_shown := 1.0
 var _score_shown := 0.0
 var _hurt_flash := 0.0
@@ -52,6 +78,56 @@ func setup(p_main) -> void:
 	theme = ui_theme
 	_build_panels()
 	_build_overlays()
+	get_tree().root.size_changed.connect(_apply_text_scale)
+	_apply_text_scale()
+
+
+## Küçük pencerede (ör. 640x360) küçük yazılar en az ~11 ekran pikseli olacak kadar büyür (en çok 1,6 kat).
+## 1280x720 ve üstünde değişmez. Taban boyut her düğümde "fs" olarak saklanır.
+func _apply_text_scale() -> void:
+	var win := Vector2(get_tree().root.size)
+	var s := minf(win.x / 1280.0, win.y / 720.0)
+	if s <= 0.0:
+		return
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if not (n is Label or n is Button):
+			continue
+		var c := n as Control
+		if not c.has_meta("fs"):
+			var base := 18 if n is Label else 20
+			if c.has_theme_font_size_override("font_size"):
+				base = c.get_theme_font_size("font_size")
+			c.set_meta("fs", base)
+		var b := int(c.get_meta("fs"))
+		if b >= 24:
+			continue
+		c.add_theme_font_size_override("font_size", int(maxf(b, minf(b * 1.6, ceilf(11.0 / s)))))
+	# küçük pencerede menü sıkışır: aralıklar daralır
+	_small = s < 0.75
+	var mv: VBoxContainer = menu.get_child(0)
+	mv.add_theme_constant_override("separation", 5 if _small else 10)
+	for ch in mv.get_children():
+		if ch is Button:
+			ch.custom_minimum_size.y = 36 if _small else 44
+	_side_visibility()
+	if menu.visible:
+		_place(menu)
+
+
+## Küçük pencerede menü yan panellere taşar: menü açıkken yan paneller gizlenir.
+func _side_visibility() -> void:
+	var show := not (_small and menu.visible)
+	lv.visible = show
+	rv.visible = show
+	queue_redraw()
+
+
+## Etiketin alt kenarı (HUD koordinatı): çubuklar büyüyen yazının altına yerleşsin.
+func _below(box: VBoxContainer, l: Label) -> float:
+	return box.position.y + l.position.y + l.size.y
 
 
 func _box(bg: Color, border: Color, bw: int, radius: int = 6, pad: float = 14.0) -> StyleBoxFlat:
@@ -108,7 +184,7 @@ func _button(text: String, cb: Callable) -> Button:
 
 
 func _build_panels() -> void:
-	var lv := VBoxContainer.new()
+	lv = VBoxContainer.new()
 	lv.position = Vector2(34, 44)
 	lv.add_theme_constant_override("separation", 2)
 	add_child(lv)
@@ -130,15 +206,18 @@ func _build_panels() -> void:
 	left_l = _label("", 16, DIM)
 	lv.add_child(left_l)
 
-	var rv := VBoxContainer.new()
+	rv = VBoxContainer.new()
 	rv.position = Vector2(988, 44)
 	rv.add_theme_constant_override("separation", 2)
 	add_child(rv)
-	rv.add_child(_label("CAN", 16, DIM))
+	can_l = _label("CAN", 16, DIM)
+	rv.add_child(can_l)
 	rv.add_child(_spacer(40))
-	rv.add_child(_label("ATILMA", 16, DIM))
+	dash_l = _label("ATILMA", 16, DIM)
+	rv.add_child(dash_l)
 	rv.add_child(_spacer(22))
-	rv.add_child(_label("SAVUŞTURMA", 16, DIM))
+	parry_l = _label("SAVUŞTURMA", 16, DIM)
+	rv.add_child(parry_l)
 	rv.add_child(_spacer(30))
 	rv.add_child(_label("GÜÇLER", 16, DIM))
 	ups_l = _label("", 15, P.YAZI)
@@ -291,6 +370,7 @@ func state_changed(s: String) -> void:
 	over_p.visible = s == "over"
 	up_p.visible = s == "play" and main.sim.phase == "upgrade" and main.bot == null
 	_refresh_sound()
+	_side_visibility()
 	if menu.visible:
 		_place(menu)
 		menu.get_child(0).get_child(3).grab_focus()
@@ -321,12 +401,15 @@ func state_changed(s: String) -> void:
 				over_t.add_theme_color_override("font_color", GOLD)
 				t = "1. oyuncu: %d  (dalga %d)\n2. oyuncu: %d  (dalga %d)" % [a, d.waves[0], b, d.waves[1]]
 				again_b.text = "Rövanş (Enter)"
+		var tip := String(TIPS.get(sim.last_hurt, ""))
+		if tip != "" and not (main.mode == "duello" and main.duel.done):
+			t += "\n\n" + tip
 		over_l.text = t
 		_place(over_p)
 		over_p.get_child(0).get_child(2).grab_focus()
 	if up_p.visible:
 		_fill_upgrades()
-	hint_l.text = "İzleme modu — herhangi bir tuş: menü" if (s == "play" and main.bot != null) else ""
+	hint_l.text = "İzleme modu: herhangi bir tuş menüye döner" if (s == "play" and main.bot != null) else ""
 
 
 func _fill_upgrades() -> void:
@@ -348,7 +431,7 @@ func _fill_upgrades() -> void:
 			b.visible = false
 	if sim.offer.is_empty():
 		up_buttons[0].visible = true
-		up_buttons[0].text = "Tüm güçler en üst düzeyde — devam"
+		up_buttons[0].text = "Tüm güçler en üst düzeyde: devam"
 	_place(up_p)
 	up_buttons[0].grab_focus()
 
@@ -358,7 +441,7 @@ func on_event(e: Dictionary) -> void:
 		"wave_start":
 			_banner("DALGA %d" % e.wave, CYAN)
 		"boss":
-			_banner("ÇEKİRDEK GELİYOR", GOLD)
+			_banner("KOÇ GELİYOR" if str(e.get("kind", "")) == "koc" else "ÇEKİRDEK GELİYOR", GOLD)
 		"wave_clear":
 			if main.bot == null:
 				state_changed(main.state)
@@ -399,13 +482,21 @@ func _process(dt: float) -> void:
 	var lines := PackedStringArray()
 	for k in D.UPGRADE_ORDER:
 		if sim.lvl(k) > 0:
-			lines.append("%s %s" % [D.UPGRADES[k].name, "•".repeat(sim.lvl(k))])
-	ups_l.text = "\n".join(lines) if not lines.is_empty() else "—"
+			lines.append("%s %s" % [D.UPGRADES[k].name, "+".repeat(sim.lvl(k))])
+	ups_l.text = "\n".join(lines) if not lines.is_empty() else "-"
 	if banner_t > 0.0:
 		banner_t -= dt
 		banner.modulate.a = clampf(banner_t / 0.4, 0.0, 1.0) if banner_t < 0.4 else minf(banner.modulate.a + dt * 6.0, 1.0)
 	else:
 		banner.modulate.a = 0.0
+	# ilk koşularda ipucu (izleme ve düello dışında)
+	if main.state == "play" and main.bot == null and main.mode != "duello" and int(main.save.get("runs", 0)) < 3 and hint_l.visible:
+		var tip_txt := ""
+		for ft in FIRST_TIPS:
+			if sim.time >= float(ft[0]) and sim.time < float(ft[1]):
+				tip_txt = String(ft[2])
+		hint_l.text = tip_txt
+		hint_l.add_theme_color_override("font_color", GOLD if tip_txt != "" else DIM)
 	_hurt_flash = maxf(_hurt_flash - dt * 2.0, 0.0)
 	_fade = maxf(_fade - dt * 2.5, 0.0)
 	queue_redraw()
@@ -419,11 +510,16 @@ func _draw() -> void:
 	var sim = main.sim
 	if sim == null:
 		return
-	_side_panel(Rect2(18, 30, 252, 392))
-	_side_panel(Rect2(972, 30, 290, 392))
+	if not lv.visible:
+		if _fade > 0.0:
+			draw_rect(Rect2(-200, -200, 1680, 1120), Color(0.0, 0.0, 0.02, _fade))
+		return
+	var bottom := maxf(lv.position.y + lv.size.y, rv.position.y + rv.size.y)
+	_side_panel(Rect2(18, 30, 252, maxf(392.0, bottom - 12.0)))
+	_side_panel(Rect2(972, 30, 290, maxf(392.0, bottom - 12.0)))
 	# can elmasları
 	var x0 := 992.0
-	var y0 := 78.0
+	var y0 := _below(rv, can_l) + 10.0
 	for i in sim.max_hp:
 		var c := Vector2(x0 + 14.0 + float(i) * 30.0, y0)
 		var pts := PackedVector2Array([c + Vector2(0, -11), c + Vector2(10, 0), c + Vector2(0, 11), c + Vector2(-10, 0), c + Vector2(0, -11)])
@@ -438,12 +534,12 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(P.HASAR, _hurt_flash * 0.12))
 	# bekleme çubukları
 	var dash_k: float = 1.0 - sim.dash_cd / sim.dash_cooldown()
-	_bar(Vector2(992, 140), dash_k, CYAN)
+	_bar(Vector2(992, _below(rv, dash_l) + 2.0), dash_k, CYAN)
 	var parry_k: float = 1.0 - sim.parry_cd / D.PARRY_COOLDOWN
-	_bar(Vector2(992, 186), parry_k, P.SAVUSTURMA)
+	_bar(Vector2(992, _below(rv, parry_l) + 2.0), parry_k, P.SAVUSTURMA)
 	# çarpan erime çubuğu
 	var hold_k: float = clampf(sim.mult_hold / D.MULT_HOLD, 0.0, 1.0) if sim.mult > 1.01 else 0.0
-	_bar(Vector2(38, 214), hold_k, GOLD, 160.0)
+	_bar(Vector2(38, _below(lv, mult_l) + 2.0), hold_k, GOLD, 160.0)
 
 
 func _side_panel(r: Rect2) -> void:

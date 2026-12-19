@@ -94,6 +94,7 @@ var spawn_t := 0.0
 var spawn_gap := 1.5
 var max_alive := 6
 var boss_alive := false
+var last_hurt := ""             # son darbenin kaynağı (oyun sonu ipucu)
 
 
 static func create(seed_value: int = 0, easy_mode: bool = false):
@@ -301,6 +302,10 @@ func spawn_enemy(kind: String, pos: Vector2, warn: bool = true) -> Enemy:
 	e.hp = int(def.hp)
 	if kind == "cekirdek":
 		e.hp = int((20 + wave * 5) * (0.7 if easy else 1.0))
+	elif kind == "koc":
+		e.hp = int((16 + wave * 4) * (0.7 if easy else 1.0))
+		e.cd = 1.6
+		e.spiral = 8.0                   # Koç için: çağırma zamanlayıcısı
 	elif kind != "kirinti":
 		e.hp += (wave - 1) / 4           # her 4 dalgada bir can daha
 	e.max_hp = e.hp
@@ -343,6 +348,8 @@ func _enemies(dt: float) -> void:
 					_kalkan(e, dt, dir, dist)
 				"cekirdek":
 					_cekirdek(e, dt, dir, dist)
+				"koc":
+					_koc(e, dt, dir, dist)
 		# ayrışma
 		for o: Enemy in enemies:
 			if o == e or o.spawn_t > 0.0:
@@ -360,7 +367,7 @@ func _enemies(dt: float) -> void:
 			if absf(c.y - e.pos.y) > 0.01:
 				e.vel.y = -e.vel.y * 0.5
 			e.pos = c
-			if e.state == "charge":
+			if e.state == "charge" and e.kind != "koc":   # Koç duvar çarpışmasını kendi işler (halka mermi)
 				e.state = "tired"
 				e.t = 0.9
 				_emit("wall", {"pos": e.pos})
@@ -452,7 +459,7 @@ func _cekirdek(e: Enemy, dt: float, dir: Vector2, dist: float) -> void:
 	if e.cd <= 0.0:
 		e.cd = (2.3 if angry else 3.2) + (0.5 if wave <= D.BOSS_EVERY else 0.0)   # ilk patron daha seyrek
 		# desen patron sırasına göre: 1. halka, 2. sarmal, 3. ve sonrası sırayla ikisi (öfkeyle ikisi birden)
-		var boss_no := wave / D.BOSS_EVERY
+		var boss_no := (wave / D.BOSS_EVERY + 1) / 2   # kaçıncı Çekirdek (patronlar sırayla: 1, 3, 5...)
 		var use_spiral := boss_no == 2 or (boss_no >= 3 and (int(time / e.cd) % 2 == 0 or angry))
 		var use_ring := boss_no == 1 or (boss_no >= 3 and (not use_spiral or angry))
 		if use_ring:
@@ -478,6 +485,56 @@ func _cekirdek(e: Enemy, dt: float, dir: Vector2, dist: float) -> void:
 		e.t = 6.0 if angry else 8.0
 		for i in 2:
 			spawn_enemy("avci", e.pos + Vector2.from_angle(rng.randf() * TAU) * (e.r + 30.0))
+
+
+## İkinci patron: uzun nişan alır (çizgi görünür, son 0,3 sn kilitli), duvara kadar hücum eder,
+## çarpınca geriye halka mermi saçar ve yorulur. Yorgunken vurmanın zamanıdır.
+func _koc(e: Enemy, dt: float, dir: Vector2, dist: float) -> void:
+	var angry := e.hp < e.max_hp / 2
+	e.cd -= dt
+	match e.state:
+		"move":
+			e.vel = e.vel.lerp(dir * e.speed, 1.0 - exp(-2.0 * dt))
+			e.angle = lerp_angle(e.angle, dir.angle(), 1.0 - exp(-6.0 * dt))
+			if e.cd <= 0.0:
+				e.state = "aim"
+				e.t = 0.8 if angry else 1.0
+		"aim":
+			e.vel = e.vel.lerp(Vector2.ZERO, 1.0 - exp(-8.0 * dt))
+			e.t -= dt
+			if e.t > 0.3:
+				e.angle = lerp_angle(e.angle, dir.angle(), 1.0 - exp(-8.0 * dt))
+			if e.t <= 0.0:
+				e.state = "charge"
+				e.t = 1.6
+				e.aim = Vector2.from_angle(e.angle)
+				_emit("charge", {"pos": e.pos, "dir": e.aim})
+		"charge":
+			e.t -= dt
+			e.vel = e.aim * 560.0
+			var lim := D.HALF - e.r - 2.0
+			var wall := (absf(e.pos.x) >= lim and e.aim.x * e.pos.x > 0.0) or (absf(e.pos.y) >= lim and e.aim.y * e.pos.y > 0.0)
+			if wall or e.t <= 0.0:
+				var n := 9 if angry else 7
+				var back := e.aim.angle() + PI
+				for i in n:
+					var a := back + (float(i) - float(n - 1) * 0.5) * deg_to_rad(22.0)
+					_fire(e.pos + Vector2.from_angle(a) * (e.r + 6.0), Vector2.from_angle(a) * bullet_speed() * 0.7)
+				_emit("burst", {"pos": e.pos})
+				_emit("shake", {"amount": 7.0})
+				e.state = "tired"
+				e.t = 1.3 if angry else 1.7
+				e.vel = -e.aim * 140.0
+		"tired":
+			e.vel = e.vel.lerp(Vector2.ZERO, 1.0 - exp(-4.0 * dt))
+			e.t -= dt
+			if e.t <= 0.0:
+				e.state = "move"
+				e.cd = 0.5 if angry else 1.1
+	e.spiral -= dt
+	if e.spiral <= 0.0:
+		e.spiral = 7.0 if angry else 9.0
+		spawn_enemy("mizrak" if angry else "avci", e.pos + Vector2.from_angle(rng.randf() * TAU) * (e.r + 30.0))
 
 
 func _fire(pos: Vector2, vel: Vector2) -> void:
@@ -599,7 +656,7 @@ func _damage(e: Enemy, amount: int, dir: Vector2, knock: float, src: String) -> 
 	if e.kind == "mizrak" and e.state == "charge":
 		e.state = "tired"
 		e.t = 0.9
-	if e.kind != "cekirdek":
+	if not (e.kind in D.BOSSES):
 		e.stun = maxf(e.stun, 0.12)
 	_emit("hit", {"pos": e.pos, "dir": dir, "kind": e.kind, "src": src, "dead": e.hp <= 0})
 	if e.hp <= 0:
@@ -625,7 +682,7 @@ func _kill(e: Enemy) -> void:
 			k.stun = 0.25
 			k.last_slash = slash_id          # onu ikiye bolen kesik kirintiya da vurmasin
 			k.last_dash = dash_id
-	if e.kind == "cekirdek":
+	if e.kind in D.BOSSES:
 		_emit("shake", {"amount": 14.0})
 		_emit("hitstop", {"t": 0.3})
 
@@ -660,6 +717,9 @@ func _contacts() -> void:
 			if e.kind == "kalkan":
 				e.state = "move"
 				e.cd = 2.0
+			if e.kind == "koc":
+				e.state = "tired"
+				e.t = 0.4
 			_parry_success(p_pos + dir * D.P_RADIUS)
 			continue
 		if _hurt_player(e.pos, e.kind):
@@ -675,6 +735,7 @@ func _hurt_player(from: Vector2, src: String) -> bool:
 	mult = 1.0
 	stats.hasar_alinan += 1
 	stats.hasar_kaynagi[src] = int(stats.hasar_kaynagi.get(src, 0)) + 1
+	last_hurt = src
 	var away := (p_pos - from).normalized()
 	p_vel = away * 420.0
 	# merhamet: yakındaki düşman mermileri söner (art arda isabet zinciri olmasın)
@@ -700,7 +761,7 @@ func _cleanup() -> void:
 			bullets.remove_at(i)
 	boss_alive = false
 	for e: Enemy in enemies:
-		if e.kind == "cekirdek":
+		if e.kind in D.BOSSES:
 			boss_alive = true
 
 
@@ -725,8 +786,9 @@ func start_wave(n: int) -> void:
 	phase = "fight"
 	if n % D.BOSS_EVERY == 0:
 		budget = 0 if n == D.BOSS_EVERY else int(budget * 0.5)   # ilk patron tek başına (+ çağırdıkları)
-		spawn_enemy("cekirdek", _spawn_point(true))
-		_emit("boss", {"wave": n})
+		var boss_kind: String = D.BOSSES[(n / D.BOSS_EVERY - 1) % D.BOSSES.size()]
+		spawn_enemy(boss_kind, _spawn_point(true))
+		_emit("boss", {"wave": n, "kind": boss_kind})
 	_emit("wave_start", {"wave": n})
 
 

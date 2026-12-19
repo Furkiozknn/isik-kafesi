@@ -324,7 +324,27 @@ func _draw_enemy(e) -> void:
 			glow_line(poly(c, r * 0.62, 5, -e.angle * 1.6), P.dusman("mizrak"), 2.0, true)
 			var hpk: float = float(e.hp) / float(e.max_hp)
 			draw_arc(c, r + 10.0, -PI * 0.5, -PI * 0.5 + TAU * hpk, 48, Color(col, 0.8), 3.0)
-	if e.max_hp > 1 and e.kind != "cekirdek":
+		"koc":
+			if e.state == "aim":
+				var k5: float = clampf(1.0 - e.t / 1.0, 0.0, 1.0)
+				var d5 := Vector2.from_angle(e.angle)
+				# çizgi kafes duvarında biter (hücum oraya kadar gider)
+				var len5 := 2000.0
+				if absf(d5.x) > 0.001:
+					len5 = minf(len5, (D.HALF * signf(d5.x) - c.x) / d5.x)
+				if absf(d5.y) > 0.001:
+					len5 = minf(len5, (D.HALF * signf(d5.y) - c.y) / d5.y)
+				var s5 := 0.0
+				while s5 < len5:
+					draw_line(c + d5 * s5, c + d5 * minf(s5 + 20.0, len5), Color(col, 0.18 + 0.6 * k5), 3.0 + 3.0 * k5)
+					s5 += 32.0
+			draw_circle(c, r * 1.5, Color(col, 0.05))
+			var body := shape(c, [Vector2(1.35, 0), Vector2(0.35, -1.0), Vector2(-1.0, -0.85), Vector2(-0.6, 0), Vector2(-1.0, 0.85), Vector2(0.35, 1.0)], e.angle, r)
+			solid(body, col if e.state != "tired" else Color(col, 0.45), 2.6, 0.08)
+			glow_line(poly(c + Vector2.from_angle(e.angle) * r * 0.2, r * 0.38, 3, e.angle), P.dusman("cekirdek"), 1.8, true)
+			var hpk2: float = float(e.hp) / float(e.max_hp)
+			draw_arc(c, r + 12.0, -PI * 0.5, -PI * 0.5 + TAU * hpk2, 48, Color(col, 0.8), 3.0)
+	if e.max_hp > 1 and not (e.kind in D.BOSSES):
 		for i in mini(e.hp, 6):
 			var v2 := Vector2.from_angle(time * 2.0 + TAU * float(i) / float(mini(e.max_hp, 6)))
 			draw_circle(c + v2 * r * 0.35, 1.4, Color(col, 0.9))
