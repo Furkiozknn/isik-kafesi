@@ -1,6 +1,0 @@
-ALINDI bosMB=2242
-cikis=0
-HARCAMA bedava dalga=21.40 sure_dk=4.94 skor=43971.40 devam=0.00 ilk_olum_dalga=21.40 ilk_patron_dk=0.94 tum_dusman_dk=1.12 tum_guc_dk=3.77(4/5) en_uzun_yeniliksiz_dk=1.85
-HARCAMA az dalga=30.00 sure_dk=7.65 skor=80419.60 devam=1.00 ilk_olum_dalga=21.40 ilk_patron_dk=0.94 tum_dusman_dk=1.12 tum_guc_dk=3.75 en_uzun_yeniliksiz_dk=3.90
-HARCAMA bol dalga=65.60 sure_dk=25.00 skor=379127.60 devam=15.00 ilk_olum_dalga=20.60 ilk_patron_dk=0.90 tum_dusman_dk=0.96 tum_guc_dk=2.91 en_uzun_yeniliksiz_dk=21.85
-BIRAKILDI

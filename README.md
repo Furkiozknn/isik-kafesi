@@ -49,7 +49,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 ## Bilinen eksikler
 
 Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayla oynanır, ikinci arena yok. Ayrıntı:
-[DURUM.md](DURUM.md), [DEGERLENDIRME.md](DEGERLENDIRME.md).
+[DURUM.md](DURUM.md).
 
 ## Sürüm
 

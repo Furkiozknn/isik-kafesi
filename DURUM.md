@@ -19,7 +19,7 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - Oyun kolu gerçek cihazla denenmedi.
 
 ## Değerlendirme (2026-12-18, tamam)
-- Ayrıntılar `DEGERLENDIRME.md` dosyasında. Genel puan 5.5/10.
+- Genel puan 5.5/10.
 - Düzeltmeler: Rahat mod, tekrar kartları, hasar sonrası mermi sönmesi, çarpan tavanı 8, ilk patron yumuşatıldı.
 - Acemi profil artık ilk patronu 3 koşunun 3'ünde geçiyor. Ölüm dalgası 5 → 6, rahat modda 7.7.
 - Bilinen: sıradan ve keşifçi profillerin koşusu kısaldı (23 → 16, 28 → 15 dalga).
@@ -28,7 +28,6 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - Aşama 5: iki kişilik sıralı düello 2026-12-18 yapıldı; ikinci arena yapılmadı.
 
 ## Rekabet incelemesi ve görsel yenileme (2026-12-18)
-- Ayrıntılar `REKABET.md` dosyasında.
 - **Sanat yönü:** gece laboratuvarında lazer kafes; dost soğuk, tehlike sıcak renkte.
 - **Palet:** tek yerde, `view/palet.gd`. `data.gd` artık renk taşımıyor.
 - **Yeni modlar:**
@@ -45,7 +44,7 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - **Test edilmeyen:** yayındaki sürümün gerçek girdiyle oynanması (Chrome uzantısı bağlı değildi) ve yeni modların insan eliyle denenmesi.
 
 ## Rekabet eksikleri ve küçük ekran (2026-12-19)
-- **İkinci patron, Koç.** REKABET.md'de en sık şikâyet "hep aynı patron"du; Koç bu yüzden eklendi.
+- **İkinci patron, Koç.** Rekabet incelemesinde en sık şikâyet "hep aynı patron"du; Koç bu yüzden eklendi.
   - Patronlar sırayla gelir: 5. dalgada Çekirdek, 10. dalgada Koç, 15. dalgada yine Çekirdek. Çekirdek'in desen sırası (halka, sarmal, ikisi) korundu.
   - Koç uzun bir nişan çizgisi gösterir; son 0,3 sn yön kilitlenir. Sonra duvara kadar hücum eder.
   - Duvara çarpınca geriye 7 mermilik yelpaze saçar (öfkeliyken 9) ve 1,7 sn yorulur; vurma fırsatı budur.
