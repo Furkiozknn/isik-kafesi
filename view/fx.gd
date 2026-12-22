@@ -2,10 +2,12 @@ extends Node2D
 ## Ucuz efektler: kıvılcım çizgileri, şok halkaları, kesik yayı, ölen düşmanın parçalanan kenarları, puan yazısı.
 ## Hepsi tek _draw içinde; sayı üst sınırlı.
 
+const Kayit = preload("res://view/kayit.gd")      # tek çizimde toplama
 const D = preload("res://logic/data.gd")
 const P = preload("res://view/palet.gd")
 const MAX_SPARKS := 400
 
+var _k: Kayit
 var sparks: Array = []       # [pos, vel, life, max, col, len]
 var rings: Array = []        # [pos, r0, r1, life, max, col, w]
 var arcs: Array = []         # [pos, angle, arc, reach, life, max, power]
@@ -145,6 +147,7 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
+	_k = Kayit.new(self)
 	for a in arcs:
 		var k: float = a[4] / a[5]
 		var half := deg_to_rad(float(a[2])) * 0.5
@@ -153,23 +156,24 @@ func _draw() -> void:
 		# hilal: dıştan içe birkaç yay
 		for j in 4:
 			var rr := r * (0.55 + 0.15 * float(j))
-			draw_arc(a[0], rr, a[1] - half, a[1] + half, 24, Color(col, k * (0.18 + 0.2 * float(j))), 3.0 + 3.0 * float(j) * k)
-		draw_arc(a[0], r, a[1] - half, a[1] + half, 24, Color(P.OYUNCU_CEKIRDEK, k), 2.0)
+			_k.draw_arc(a[0], rr, a[1] - half, a[1] + half, 24, Color(col, k * (0.18 + 0.2 * float(j))), 3.0 + 3.0 * float(j) * k)
+		_k.draw_arc(a[0], r, a[1] - half, a[1] + half, 24, Color(P.OYUNCU_CEKIRDEK, k), 2.0)
 	for s in sparks:
 		var k2: float = s[2] / s[3]
 		var v: Vector2 = s[1]
 		var tail: Vector2 = s[0] - v.normalized() * float(s[5]) * (0.4 + k2)
-		draw_line(tail, s[0], Color(s[4], k2), 1.6)
+		_k.draw_line(tail, s[0], Color(s[4], k2), 1.6)
 	for rg in rings:
 		var k3: float = 1.0 - rg[3] / rg[4]
 		var rr2: float = lerpf(rg[1], rg[2], 1.0 - pow(1.0 - k3, 2.0))
-		draw_arc(rg[0], rr2, 0.0, TAU, 36, Color(rg[5], (1.0 - k3) * rg[5].a), rg[6])
+		_k.draw_arc(rg[0], rr2, 0.0, TAU, 36, Color(rg[5], (1.0 - k3) * rg[5].a), rg[6])
 	for sh in shards:
 		var k4: float = sh[5] / sh[6]
 		var d := Vector2.from_angle(sh[2]) * float(sh[4]) * 0.5
-		draw_line(sh[0] - d, sh[0] + d, Color(sh[7], k4), 2.0)
-		draw_line(sh[0] - d, sh[0] + d, Color(sh[7], k4 * 0.25), 6.0)
+		_k.draw_line(sh[0] - d, sh[0] + d, Color(sh[7], k4), 2.0)
+		_k.draw_line(sh[0] - d, sh[0] + d, Color(sh[7], k4 * 0.25), 6.0)
 	for t in texts:
 		var a2: float = clampf(t[2] / 0.3, 0.0, 1.0)
 		var w := font.get_string_size(tr(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, t[4]).x
-		draw_string(font, t[0] - Vector2(w * 0.5, 0.0), tr(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, t[4], Color(t[3], a2))
+		_k.draw_string(font, t[0] - Vector2(w * 0.5, 0.0), tr(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, t[4], Color(t[3], a2))
+	_k.bas(self)

@@ -58,6 +58,7 @@ Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayl
 
 ## Sürüm
 
+- `v0.7.1`: tablette akıcılık: arena tek çizimde toplanıyor. Vur düğmesi basılı tutulunca art arda vurur. Yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.
 - `v0.7.0`: oyun sonunda en iyi beş koşun (skor, dalga, tarih); Rahat ve Normal ayrı. İngilizcede güç adları da çevrildi.
 - `v0.6.2`: tarayıcıda hiç çıkmayan ses düzeltildi; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
 - `v0.6.1`: itch.io tam ekran düğmesi sağ alttaki ses ve paylaş düğmelerini örtmüyor.

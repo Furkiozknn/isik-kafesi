@@ -216,7 +216,8 @@ func _gather_input() -> Dictionary:
 		aim_v = mp - sim.p_pos
 	elif mv.length() > 0.2:
 		aim_v = mv                 # yalnız klavye: hareket yönüne vurur
-	var out := {"move": mv, "aim": aim_v, "slash": _pressed.slash, "dash": _pressed.dash, "parry": _pressed.parry}
+	var tut: bool = dokun.aktif and Input.is_physical_key_pressed(KEY_J)     # parmak Vur düğmesinde: art arda vurur, hızı aynı
+	var out := {"move": mv, "aim": aim_v, "slash": _pressed.slash or tut, "dash": _pressed.dash, "parry": _pressed.parry}
 	_pressed = {"slash": false, "dash": false, "parry": false}
 	return out
 
