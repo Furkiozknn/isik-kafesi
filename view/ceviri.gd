@@ -145,3 +145,17 @@ const TABLO := [
 	["Rekor (Rahat): #", "Record (Relaxed): #"],
 	["Işık Kafesi'nde # puan yaptım, #. dalgaya ulaştım. Geçebilir misin?", "I scored # points and reached wave # in Light Cage. Can you beat it?"],
 ]
+
+## Parmakla oynanırken: [Türkçe metin, dokunmatikte Türkçesi, dokunmatikte İngilizcesi].
+const DOKUNMA := [
+	["Savuştur (sağ tık, K, B) mermiyi geri yollar.", "Savuştur düğmesi mermiyi geri yollar.", "Parry sends a bullet back."],
+	["Kalabalıkta atıl (Boşluk): atılırken dokunulmazsın.", "Kalabalıkta Atıl düğmesine bas: atılırken dokunulmazsın.", "Press Dash in a crowd: you can't be hit while dashing."],
+	["Vur: sol tık, J ya da X. Üst üste üç vuruşun sonuncusu güçlüdür.", "Vur düğmesi en yakın düşmana vurur. Üst üste üç vuruşun sonuncusu güçlüdür.", "Strike hits the nearest enemy. The third hit in a row is stronger."],
+	["Atıl: Boşluk ya da Shift. Atılırken hiçbir şey sana dokunamaz.", "Atıl düğmesi: atılırken hiçbir şey sana dokunamaz.", "Dash button: nothing can touch you while dashing."],
+	["Savuştur: sağ tık ya da K. Mermiyi tam zamanında karşılarsan geri döner.", "Savuştur düğmesi: mermiyi tam zamanında karşılarsan geri döner.", "Parry button: meet a bullet at the right moment to send it back."],
+	["Hareket: WASD / ok tuşları / sol çubuk", "Hareket: soldaki çubuk", "Move: stick on the left"],
+	["Vur: Sol tık · J · X        Atıl: Boşluk · Shift · A", "Sağda Vur, Atıl ve Savuştur düğmeleri", "Strike, Dash and Parry on the right"],
+	["Savuştur: Sağ tık · K · B     Nişan: fare · sağ çubuk     Duraklat: Esc · P", "Nişan kendiliğinden en yakın düşmana döner", "Aim turns to the nearest enemy by itself"],
+	["Bir güç seç (1 · 2 · 3 ya da tıkla)", "Bir güç seç (dokun)", "Pick a power (tap)"],
+	["İzleme modu: herhangi bir tuş menüye döner", "İzleme modu: dokun, menüye dön", "Watch mode: tap for the menu"],
+]

@@ -90,3 +90,8 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 ## Dil, ses, paylaşma (v0.6.0, 22.12.2026)
 - dokunmatik.gd ile aynı klasördeki `ortak.gd`, `dil.gd`, `ceviri.gd`. Kodda Türkçe metin anahtardır; yeni metin ekleyince `ceviri` tablosuna İngilizcesi de eklenir (`#` sayı, `{}` herhangi metin, sıra aynı kalmalı).
 - Çevrilmemiş metinler: `godot --path . -- --dil=en` kapanırken `EKSIK` satırı yazar.
+
+## v0.6.2 (22.12.2026)
+- Tarayıcıda hiç çıkmayan ses düzeltildi; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
+- Ses: web'de ek ses hatları ses vermiyordu; bütün sesler Master'da.
+- Dokunmatikte ayrı metin: çeviri tablosunda `DOKUNMA`. Paylaşma düğmesi tıklanarak denendi.

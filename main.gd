@@ -73,6 +73,7 @@ func _ready() -> void:
 	dokun.durak_kay = Vector2(-60, 300)
 	add_child(dokun)
 	ortak = preload("res://view/ortak.gd").new()
+	ortak.taban = 0.5
 	ortak.adres = "https://furkiozknn.github.io/isik-kafesi/"
 	ortak.menude = func() -> bool: return state in ["menu", "pause"]
 	ortak.paylas = _paylas_metni

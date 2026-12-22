@@ -13,27 +13,18 @@ var _next := 0
 var cool := {}
 var enabled := true
 var music: AudioStreamPlayer
-var _music_target := -10.0
+var _music_target := -17.0       # her şey Master hattında: sonradan eklenen hatlar tarayıcıda ses vermiyor
 
 
 func setup(p_main) -> void:
 	main = p_main
 	rng.randomize()
-	for n in ["Efekt", "Muzik"]:
-		if AudioServer.get_bus_index(n) < 0:
-			AudioServer.add_bus()
-			var i := AudioServer.bus_count - 1
-			AudioServer.set_bus_name(i, n)
-			AudioServer.set_bus_send(i, "Master")
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Muzik"), -7.0)
 	for i in 10:
 		var p := AudioStreamPlayer.new()
-		p.bus = "Efekt"
 		add_child(p)
 		players.append(p)
 	streams = build_all()
 	music = AudioStreamPlayer.new()
-	music.bus = "Muzik"
 	var dongu: AudioStreamOggVorbis = MUZIK
 	dongu.loop = true
 	music.stream = dongu
@@ -54,7 +45,7 @@ func set_enabled(on: bool) -> void:
 
 
 func music_mode(m: String) -> void:
-	_music_target = 0.0 if m == "combat" else -10.0
+	_music_target = -7.0 if m == "combat" else -17.0
 
 
 func _process(dt: float) -> void:
