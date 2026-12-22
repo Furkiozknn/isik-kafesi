@@ -171,5 +171,5 @@ func _draw() -> void:
 		draw_line(sh[0] - d, sh[0] + d, Color(sh[7], k4 * 0.25), 6.0)
 	for t in texts:
 		var a2: float = clampf(t[2] / 0.3, 0.0, 1.0)
-		var w := font.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, t[4]).x
-		draw_string(font, t[0] - Vector2(w * 0.5, 0.0), t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, t[4], Color(t[3], a2))
+		var w := font.get_string_size(tr(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, t[4]).x
+		draw_string(font, t[0] - Vector2(w * 0.5, 0.0), tr(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, t[4], Color(t[3], a2))

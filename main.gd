@@ -72,6 +72,12 @@ func _ready() -> void:
 	dokun.durak_yeri = Vector2(1.0, 0.0)
 	dokun.durak_kay = Vector2(-60, 300)
 	add_child(dokun)
+	ortak = preload("res://view/ortak.gd").new()
+	ortak.adres = "https://furkiozknn.github.io/isik-kafesi/"
+	ortak.menude = func() -> bool: return state in ["menu", "pause"]
+	ortak.paylas = _paylas_metni
+	ortak.kose = Vector2(1, 1)
+	add_child(ortak)
 	audio = Audio.new()
 	add_child(audio)
 	audio.setup(self)
@@ -95,7 +101,14 @@ func _ready() -> void:
 # ------------------------------------------------------------------ girdi
 
 var dokun: CanvasLayer             # telefon tuşları
+var ortak: CanvasLayer             # dil, ses seviyesi, paylaşma
 
+
+## Oyun sonunda paylaşılacak cümle.
+func _paylas_metni() -> String:
+	if state != "over" or bot != null or no_save:
+		return ""
+	return "Işık Kafesi'nde %d puan yaptım, %d. dalgaya ulaştım. Geçebilir misin?" % [sim.score, sim.wave]
 
 ## Telefonda ekranda görünecek tuşlar. Güç seçimi kartlara dokunarak yapılır.
 func _dokun_duzen() -> Array:

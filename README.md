@@ -1,5 +1,7 @@
 # Işık Kafesi
 
+*English:* free browser game, [play it here](https://furkiozknn.github.io/isik-kafesi/). The menu has a Türkçe/English button.
+
 **Oyna / Play:** https://furkiozknn.github.io/isik-kafesi/ · [itch.io](https://furkiozknn.itch.io/isik-kafesi)
 
 Kare bir arenada çizgi grafikli neon dövüş oyunu. Dalga dalga gelen düşmanlara vur, atıl, mermileri savuştur;
@@ -56,6 +58,7 @@ Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayl
 
 ## Sürüm
 
+- `v0.6.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.5.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
 - `v0.4.0`: kafese çarpma, dalgaya göre değişen üç kafes düzeni, yeni müzik.
 - `v0.3.0`: ikinci patron Koç (10. dalga), ilk koşularda ipucu satırı, oyun sonunda "son darbe" dersi, küçük ekran düzeni.
