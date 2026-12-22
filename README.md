@@ -56,6 +56,7 @@ Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayl
 
 ## Sürüm
 
+- `v0.5.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
 - `v0.4.0`: kafese çarpma, dalgaya göre değişen üç kafes düzeni, yeni müzik.
 - `v0.3.0`: ikinci patron Koç (10. dalga), ilk koşularda ipucu satırı, oyun sonunda "son darbe" dersi, küçük ekran düzeni.
 - `v0.2.0`: yeni neon görünüm, günlük koşu ve iki kişilik sıralı düello.

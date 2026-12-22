@@ -82,3 +82,7 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - `_yedek/vektor-arena_20261218-112324_degerlendirme-sonrasi.zip`
 - `_yedek/vektor-arena_20261218-175339_gorsel-oncesi.zip`
 - `_yedek/vektor-arena_20261218-184212_rekabet-sonrasi.zip` (son)
+
+## Dokunmatik (v0.5.0, 22.12.2026)
+- `dokunmatik.gd` dokunuşu klavye tuşuna çevirir; düğmeler `ana.gd`/`main.gd` içindeki `_dokun_duzen` ile seçilir. Üretilen tuşlar `ekran_tusu` meta işareti taşır (cihaz no değiştirilirse InputMap eşleşmez).
+- 844x390 ve dik ekran benzetiminde denendi; gerçek telefonda denenmedi.

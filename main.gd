@@ -66,6 +66,12 @@ func _ready() -> void:
 	hud = Hud.new()
 	layer.add_child(hud)
 	hud.setup(self)
+	dokun = preload("res://view/dokunmatik.gd").new()
+	dokun.duzen = _dokun_duzen
+	dokun.fare_gecir = false
+	dokun.durak_yeri = Vector2(1.0, 0.0)
+	dokun.durak_kay = Vector2(-60, 300)
+	add_child(dokun)
 	audio = Audio.new()
 	add_child(audio)
 	audio.setup(self)
@@ -87,6 +93,28 @@ func _ready() -> void:
 
 
 # ------------------------------------------------------------------ girdi
+
+var dokun: CanvasLayer             # telefon tuşları
+
+
+## Telefonda ekranda görünecek tuşlar. Güç seçimi kartlara dokunarak yapılır.
+func _dokun_duzen() -> Array:
+	if state != "play" or bot != null or sim.phase == "upgrade":
+		return []
+	return [{"ad": "Vur", "tus": KEY_J}, {"ad": "Atıl", "tus": KEY_SPACE}, {"ad": "Savuştur", "tus": KEY_K}]
+
+
+## Dokunmatikte nişan: en yakın düşman (yoksa hareket yönü).
+func _yakin_nisan(mv: Vector2) -> Vector2:
+	var en := mv
+	var en_d := 260.0
+	for e in sim.enemies:
+		var d: float = e.pos.distance_to(sim.p_pos)
+		if d < en_d:
+			en_d = d
+			en = e.pos - sim.p_pos
+	return en
+
 
 func _setup_input() -> void:
 	var map := {
@@ -167,6 +195,8 @@ func _gather_input() -> Dictionary:
 	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 	if stick.length() > 0.35:
 		aim_v = stick
+	elif dokun.aktif:
+		aim_v = _yakin_nisan(mv)
 	elif _mouse_t < 2.0:
 		var mp := arena.get_local_mouse_position()
 		aim_v = mp - sim.p_pos
