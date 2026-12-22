@@ -1,11 +1,12 @@
 extends RefCounted
 ## En yüksek skor ve ayar kaydı (user:// altında tek JSON). Bozuk ya da eksik dosyada varsayılan döner.
 
-const DEFAULT := {"best": 0, "best_wave": 0, "runs": 0, "sound": true, "best_rahat": 0, "easy": false, "gunluk_tarih": "", "gunluk_best": 0}
+const DEFAULT := {"best": 0, "best_wave": 0, "runs": 0, "sound": true, "best_rahat": 0, "easy": false, "gunluk_tarih": "", "gunluk_best": 0, "liste": [], "liste_rahat": []}
+const LISTE_BOY := 5
 
 
 static func load_data(path: String) -> Dictionary:
-	var out := DEFAULT.duplicate()
+	var out := DEFAULT.duplicate(true)
 	if not FileAccess.file_exists(path):
 		return out
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -25,6 +26,8 @@ static func load_data(path: String) -> Dictionary:
 	out.easy = bool(d.get("easy", false))
 	out.gunluk_tarih = str(d.get("gunluk_tarih", ""))
 	out.gunluk_best = maxi(int(d.get("gunluk_best", 0)), 0)
+	out.liste = _liste_oku(d.get("liste"))
+	out.liste_rahat = _liste_oku(d.get("liste_rahat"))
 	return out
 
 
@@ -35,6 +38,33 @@ static func save_data(path: String, d: Dictionary) -> bool:
 	f.store_string(JSON.stringify(d))
 	f.close()
 	return true
+
+
+## Kayıttan en iyi koşular: [skor, dalga, "GG.AA"]; bozuk satır atlanır.
+static func _liste_oku(v) -> Array:
+	var out := []
+	if v is Array:
+		for s in v:
+			if s is Array and s.size() == 3 and (s[0] is float or s[0] is int) and (s[1] is float or s[1] is int):
+				out.append([maxi(int(s[0]), 0), maxi(int(s[1]), 0), str(s[2]).left(5)])
+	out.sort_custom(func(a, b): return a[0] > b[0])
+	return out.slice(0, LISTE_BOY)
+
+
+## Koşuyu en iyi beşe ekler; sırasını (0'dan) ya da listeye girmediyse -1 döner.
+static func listeye(d: Dictionary, score: int, wave: int, gun: String, easy: bool = false) -> int:
+	if score <= 0:
+		return -1
+	var key := "liste_rahat" if easy else "liste"
+	var l: Array = d.get(key, [])
+	var i := 0
+	while i < l.size() and int(l[i][0]) >= score:
+		i += 1
+	if i >= LISTE_BOY:
+		return -1
+	l.insert(i, [score, wave, gun])
+	d[key] = l.slice(0, LISTE_BOY)
+	return i
 
 
 ## Koşu bittiğinde rekoru günceller; yeni rekorsa true.

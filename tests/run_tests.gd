@@ -472,6 +472,15 @@ func test_rekor() -> bool:
 	steps(s1, 200)
 	steps(s2, 200)
 	ok(s1.enemies.size() == s2.enemies.size() and s1.enemies.size() > 0 and s1.enemies[0].pos == s2.enemies[0].pos, "ayni tohum ayni baslangic")
+	var h := Save.load_data("user://olmayan_dosya.json")
+	for p in [100, 500, 300, 0, 200, 400]:
+		Save.listeye(h, p, 2, "22.12")
+	ok(h.liste.size() == 5 and h.liste[0][0] == 500 and h.liste[4][0] == 100, "en iyi bes sirali, sifir girmez")
+	ok(Save.listeye(h, 50, 1, "22.12") == -1 and Save.listeye(h, 450, 3, "23.12") == 1 and h.liste.size() == 5 and h.liste[4][0] == 200, "dusuk skor girmez, iyi skor yerine oturur")
+	ok(Save.listeye(h, 90, 1, "23.12", true) == 0 and h.liste_rahat.size() == 1, "rahat listesi ayri")
+	Save.save_data(path, h)
+	ok(Save.load_data(path).liste == h.liste, "liste geri okundu")
+	ok(Save.load_data("user://olmayan_dosya.json").liste.is_empty(), "varsayilan liste kirlenmez")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	return true
 

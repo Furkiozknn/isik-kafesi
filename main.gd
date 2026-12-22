@@ -286,6 +286,9 @@ func duel_next() -> void:
 		start_game(false, "duello")
 
 
+var sira := -1   # son koşunun en iyi beşteki yeri
+
+
 func _finish_run() -> void:
 	if bot == null and mode == "duello":
 		var i: int = duel.turn - 1
@@ -296,6 +299,8 @@ func _finish_run() -> void:
 		new_daily = Save.record_daily(save, daily_date, sim.score)
 	if bot == null:
 		new_best = Save.record(save, sim.score, sim.wave, sim.easy)
+		var gun := Time.get_date_dict_from_system()
+		sira = Save.listeye(save, sim.score, sim.wave, "%02d.%02d" % [gun.day, gun.month], sim.easy)
 		if not no_save:
 			Save.save_data(SAVE_PATH, save)
 	set_state("over")

@@ -415,6 +415,12 @@ func state_changed(s: String) -> void:
 		var tip := String(TIPS.get(sim.last_hurt, ""))
 		if tip != "" and not (main.mode == "duello" and main.duel.done):
 			t += "\n\n" + tip
+		if main.mode != "duello":
+			var l: Array = main.save.get("liste_rahat" if sim.easy else "liste", [])
+			if l.size() > 1:
+				t += "\n\nEN İYİ KOŞULAR"
+				for i in l.size():
+					t += "\n%s%d.  %d  ·  dalga %d  ·  %s%s" % ["> " if i == main.sira else "", i + 1, l[i][0], l[i][1], l[i][2], " <" if i == main.sira else ""]
 		over_l.text = t
 		_place(over_p)
 		over_p.get_child(0).get_child(2).grab_focus()
