@@ -13,6 +13,7 @@ const KAFES := Color("#7b5cff")          # kafes kenarı (elektrik moru)
 
 # ---- dost (soğuk aile)
 const OYUNCU := Color("#3ff3ff")
+const AYNA := Color("#7fd8ff")           # ayna duvar
 const OYUNCU_CEKIRDEK := Color("#eaffff")
 const DOST_MERMI := Color("#9ffcff")
 const SAVUSTURMA := Color("#dcffff")
@@ -32,6 +33,7 @@ const DUSMAN := {
 }
 const KALKAN_YAYI := Color("#f1e6ff")
 const DUSMAN_MERMI := Color("#ff4fd8")
+const KIZGIN := Color("#ff7a3c")         # kızgın duvar şimşeği
 const HASAR := Color("#ff3b4e")
 
 # ---- vurgu ve arayüz

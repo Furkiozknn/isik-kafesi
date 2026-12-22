@@ -20,6 +20,7 @@ const TIPS := {
 	"kirinti": "Son darbe: Kırıntı.\nÇok hızlıdır; geniş kesikle toplu vur.",
 	"kalkan": "Son darbe: Kalkan.\nÖnden vuruş işlemez; üç vuruşluk kombonun sonu kalkanı kırar.",
 	"cekirdek": "Son darbe: Çekirdek (patron).\nAteş halkasında boşluk var; atılarak içinden geç.",
+	"kizgin": "Son darbe: Kızgın duvar.\nKenar önce yanıp söner; o an uzaklaş, düşmanı oraya vur.",
 	"koc": "Son darbe: Koç (patron).\nÇizgiden çekil; duvara çarpınca yorulur, o an vur.",
 }
 ## İlk 3 koşuda sırayla gösterilen ipuçları: [başlangıç sn, bitiş sn, metin]
@@ -28,6 +29,7 @@ const FIRST_TIPS := [
 	[10.0, 16.0, "Atıl: Boşluk ya da Shift. Atılırken hiçbir şey sana dokunamaz."],
 	[18.0, 24.0, "Savuştur: sağ tık ya da K. Mermiyi tam zamanında karşılarsan geri döner."],
 	[27.0, 33.0, "Öldürdükçe çarpan artar; 3 saniye öldürmezsen erimeye başlar."],
+	[36.0, 43.0, "Düşmanı duvara doğru vur: kafese çarpan bir can daha yitirir ve sersemler."],
 ]
 
 var main
@@ -40,6 +42,7 @@ var left_l: Label
 var ups_l: Label
 var banner: Label
 var banner_t := 0.0
+var cage_l: Label
 var menu: PanelContainer
 var pause_p: PanelContainer
 var up_p: PanelContainer
@@ -230,11 +233,19 @@ func _build_panels() -> void:
 	add_child(hint_l)
 	banner = _label("", 40, P.YAZI)
 	banner.add_theme_constant_override("outline_size", 8)
-	banner.position = Vector2(320, 300)
+	banner.position = Vector2(320, 110)
 	banner.size = Vector2(640, 60)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.modulate.a = 0.0
 	add_child(banner)
+	cage_l = _label("", 20, GOLD)
+	cage_l.add_theme_constant_override("outline_size", 8)
+	cage_l.position = Vector2(320, 166)
+	cage_l.size = Vector2(640, 60)
+	cage_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cage_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cage_l.modulate.a = 0.0
+	add_child(cage_l)
 
 
 func _spacer(h: float) -> Control:
@@ -299,7 +310,7 @@ func _build_overlays() -> void:
 	quit_b.visible = not OS.has_feature("web")  # tarayıcıda sekme oyunun içinden kapatılamaz
 	v.add_child(quit_b)
 	v.add_child(_spacer(6))
-	var help := _label("Hareket: WASD / ok tuşları / sol çubuk\nVur: Sol tık · J · X        Atıl: Boşluk · Shift · A\nSavuştur: Sağ tık · K · B     Nişan: fare · sağ çubuk\nÜç vuruşluk kombonun sonu kalkanı kırar. Duraklat: Esc · P · Start", 14, DIM)
+	var help := _label("Hareket: WASD / ok tuşları / sol çubuk\nVur: Sol tık · J · X        Atıl: Boşluk · Shift · A\nSavuştur: Sağ tık · K · B     Nişan: fare · sağ çubuk     Duraklat: Esc · P\nÜçüncü vuruş kalkanı kırar. Duvara çarpan düşman ek hasar alır.", 14, DIM)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(help)
 
@@ -439,7 +450,10 @@ func _fill_upgrades() -> void:
 func on_event(e: Dictionary) -> void:
 	match e.type:
 		"wave_start":
-			_banner("DALGA %d" % e.wave, CYAN)
+			var boss: bool = int(e.wave) % D.BOSS_EVERY == 0
+			if not boss:
+				_banner("DALGA %d" % e.wave, CYAN)
+			_cage_text(e.cage)
 		"boss":
 			_banner("KOÇ GELİYOR" if str(e.get("kind", "")) == "koc" else "ÇEKİRDEK GELİYOR", GOLD)
 		"wave_clear":
@@ -447,6 +461,17 @@ func on_event(e: Dictionary) -> void:
 				state_changed(main.state)
 		"hurt":
 			_hurt_flash = 1.0
+
+
+## Kafes desenini duyurur: ilk görülüşlerde açıklamasıyla (tek desen), sonra yalnız adlarıyla.
+func _cage_text(cage: Array) -> void:
+	var names := PackedStringArray()
+	for k in cage:
+		names.append(D.CAGES[k].name)
+	cage_l.text = " + ".join(names)
+	if cage.size() == 1:
+		cage_l.text += "\n" + D.CAGES[cage[0]].desc
+		banner_t = 3.0
 
 
 func _banner(t: String, col: Color) -> void:
@@ -489,6 +514,7 @@ func _process(dt: float) -> void:
 		banner.modulate.a = clampf(banner_t / 0.4, 0.0, 1.0) if banner_t < 0.4 else minf(banner.modulate.a + dt * 6.0, 1.0)
 	else:
 		banner.modulate.a = 0.0
+	cage_l.modulate.a = banner.modulate.a
 	# ilk koşularda ipucu (izleme ve düello dışında)
 	if main.state == "play" and main.bot == null and main.mode != "duello" and int(main.save.get("runs", 0)) < 3 and hint_l.visible:
 		var tip_txt := ""

@@ -3,7 +3,7 @@
 **Oyna / Play:** https://furkiozknn.github.io/isik-kafesi/ · [itch.io](https://furkiozknn.itch.io/isik-kafesi)
 
 Kare bir arenada çizgi grafikli neon dövüş oyunu. Dalga dalga gelen düşmanlara vur, atıl, mermileri savuştur;
-dalga aralarında güç seç. Godot 4.7 ile yapıldı; bütün görseller ve sesler kodla üretilir.
+dalga aralarında güç seç. Godot 4.7 ile yapıldı; bütün görseller ve ses efektleri kodla üretilir.
 
 A neon vector arena brawler made with Godot 4.7: strike, dash and parry through waves of enemies and pick a
 power-up between waves.
@@ -21,16 +21,19 @@ power-up between waves.
 | Savuştur | Sağ tık, K | B |
 | Duraklat | Esc, P | Start |
 
-Üç vuruşluk kombonun son vuruşu kalkanı kırar.
+Üç vuruşluk kombonun son vuruşu kalkanı kırar. Duvara ya da direğe çarptırdığın düşman ek hasar alır ve sersemler.
 
 ## Özellikler
 
 - Altı düşman türü ve iki patron (Çekirdek ve Koç), dalga dalga artan zorluk
+- Kafese çarpma: vurduğun düşmanı duvara yapıştır, ek hasar ver
+- Dalgaya göre değişen kafes: mermiyi ve hücumu kesen ışık direkleri, mermiyi bir kez sektiren ayna duvarlar, sırayla
+  yanan kızgın duvar; 10. dalgadan sonra ikisi birden gelebilir
 - Dokuz güçlendirme, skor çarpanı, yerel rekor
 - Rahat mod (daha fazla can, daha yavaş mermi, ayrı rekor)
 - Günlük koşu: aynı gün herkes aynı başlangıçla oynar, günlük rekor ayrı tutulur
 - Sıralı düello: iki kişi sırayla aynı başlangıçla oynar; kazanan ekranı ve rövanş
-- Kodla üretilen ses ve iki katmanlı ritimli müzik
+- Kodla üretilen ses efektleri ve dövüşte yükselen müzik
 
 ## Çalıştırma
 
@@ -48,15 +51,17 @@ godot --headless --path . --script res://tests/run_tests.gd
 
 ## Bilinen eksikler
 
-Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayla oynanır, ikinci arena yok. Ayrıntı:
+Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayla oynanır. Ayrıntı:
 [DURUM.md](DURUM.md).
 
 ## Sürüm
 
+- `v0.4.0`: kafese çarpma, dalgaya göre değişen üç kafes düzeni, yeni müzik.
 - `v0.3.0`: ikinci patron Koç (10. dalga), ilk koşularda ipucu satırı, oyun sonunda "son darbe" dersi, küçük ekran düzeni.
 - `v0.2.0`: yeni neon görünüm, günlük koşu ve iki kişilik sıralı düello.
 - `v0.1.0`: ilk oynanabilir prototip ve tarayıcı (web) sürümü.
 
 ## Lisans
 
-MIT. Bkz. [LICENSE](LICENSE).
+MIT. Bkz. [LICENSE](LICENSE). Müzik: "Sketchbook 2024-07-04", Abstraction (Tallbeard Studios), CC0;
+bkz. [muzik/KAYNAK.txt](muzik/KAYNAK.txt).

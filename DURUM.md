@@ -1,6 +1,6 @@
 # Işık Kafesi — durum
 
-Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görseller ve sesler tamamen kodla üretiliyor.
+Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görseller ve ses efektleri kodla üretiliyor; müzik CC0 dosya (`muzik/`).
 
 ## Yapılanlar (aşama 1–4)
 - Mantık (`logic/`): sim (hareket, atılma, 3'lü kombo, savuşturma, 6 düşman + patron, dalga/bütçe, skor çarpanı, 9 güçlendirme), bot, rekor kaydı. Görünümden bağımsız.
@@ -63,6 +63,18 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - **Testler:** 127 geçti, 0 kaldı (yeni: `test_koc`). Bütün betikler derleniyor.
 - **Önerilen sürüm:** v0.3.0. README notu: "v0.3.0: ikinci patron Koç, ilk koşu ipuçları, ölüm nedeni dersi, küçük ekran düzeni."
 - **Test edilmeyen:** web dışa aktarımı (görüntüler masaüstü penceresinden) ve insan eliyle oynama.
+
+## Kafes güncellemesi, v0.4.0 (2026-12-22)
+- **Kafese çarpma:** oyuncunun savurduğu düşman duvara ya da direğe çarparsa +1 hasar alır ve sersemler; kızgın duvarda 3.
+- **Kafes düzenleri** (`data.gd` CAGES, `sim.gd` `cage_for`): 3. dalgada ışık direkleri, 4. dalgada ayna duvarlar, 6. dalgada
+  kızgın duvar, sonra sırayla; 10. dalgadan sonra ikisi birden. 1-2. dalgalar ve 20'den önceki patronlar sade.
+- **Müzik:** kodla üretilen müzik kalktı, `muzik/kafes.ogg` geldi (döngü kodda açılıyor). Menüde kısık.
+- Dalga başlığı oyuncunun üstünden arenanın üst kısmına taşındı; menü yardımı kısaldı.
+- **Testler:** 142 geçti, 0 kaldı (yeni: `test_carpma`, `test_kafes`). `tools/glif.gd`: eksik 0.
+- **Denge** (4 koşu, ölüm dalgası eski → yeni): sıradan 16,5 → 18,5; acemi 5,75 → 5,75; ücretsiz 14,5 → 14,75.
+  Hırslı, hikâye, keşifçi ve çok harcayan profiller yeni sürümde ölçülmedi.
+- **Web** (960×540, gerçek tuş): hata 0, müzik çalıyor ve döngüye giriyor. FPS yüklü makinede yeni 35-42, eski 36-46.
+- **Test edilmeyen:** insan eliyle uzun oynama, kulakla dinleme.
 
 ## Yedek
 - `_yedek/vektor-arena_20261218-080229_asama1-4.zip`

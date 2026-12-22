@@ -54,6 +54,22 @@ const BULLET_SPEED := 235.0
 const BULLET_R := 5.0
 const BOSS_EVERY := 5
 
+# ---- kafes: çarpma ve kafes desenleri (3. dalgadan sonra her dalganın deseni var)
+const SLAM_SPEED := 130.0            # vurulan düşman duvara bundan hızlı girerse çarpma sayılır
+const SLAM_WINDOW := 0.4             # vuruştan sonra çarpmanın sayıldığı süre
+const SLAM_STUN := 0.7
+const PILLAR_R := 24.0
+const HOT_DEPTH := 12.0              # kızgın duvarın yakan kalınlığı
+const HOT_WARN := 1.5
+const HOT_TIME := 4.5
+const HOT_DAMAGE := 3                # kızgın duvara çarpan düşmanın hasarı
+const CAGES := {
+	"direk": {"name": "IŞIK DİREKLERİ", "desc": "Direkler mermiyi ve hücumu keser, atılınca içinden geçersin"},
+	"ayna": {"name": "AYNA DUVARLAR", "desc": "Mermiler duvardan bir kez seker"},
+	"kizgin": {"name": "KIZGIN DUVAR", "desc": "Kırmızı kenara değme, düşmanı oraya vur"},
+}
+const CAGE_ORDER := ["direk", "ayna", "kizgin"]
+
 # ---- güçlendirmeler: max = kaç kez alınabilir
 const UPGRADES := {
 	"keskin": {"name": "Keskin Kenar", "desc": "Kesik hasarı +1", "max": 2},

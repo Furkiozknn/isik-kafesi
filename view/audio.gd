@@ -1,9 +1,9 @@
 extends Node
-## Prosedürel ses: tüm efektler ve müzik açılışta kodla üretilir (hazır ses dosyası yok).
-## Müzik 128 BPM, 4 ölçülük döngü: sakin katman (ped + arpej) hep çalar, dövüşte davul ve bas katmanı açılır.
+## Ses: efektler açılışta kodla üretilir. Müzik hazır döngüdür (Abstraction, CC0; bkz. muzik/KAYNAK.txt),
+## menüde kısık, dövüşte tam sesle çalar.
 
 const RATE := 22050
-const BPM := 128.0
+const MUZIK := preload("res://muzik/kafes.ogg")
 
 var main
 var rng := RandomNumberGenerator.new()
@@ -12,9 +12,8 @@ var players: Array = []
 var _next := 0
 var cool := {}
 var enabled := true
-var calm: AudioStreamPlayer
-var drive: AudioStreamPlayer
-var _drive_target := -60.0
+var music: AudioStreamPlayer
+var _music_target := -10.0
 
 
 func setup(p_main) -> void:
@@ -33,26 +32,20 @@ func setup(p_main) -> void:
 		add_child(p)
 		players.append(p)
 	streams = build_all()
-	var loops := build_music()
-	calm = AudioStreamPlayer.new()
-	calm.bus = "Muzik"
-	calm.stream = to_wav(loops.calm, true)
-	add_child(calm)
-	drive = AudioStreamPlayer.new()
-	drive.bus = "Muzik"
-	drive.stream = to_wav(loops.drive, true)
-	drive.volume_db = -60.0
-	add_child(drive)
+	music = AudioStreamPlayer.new()
+	music.bus = "Muzik"
+	var dongu: AudioStreamOggVorbis = MUZIK
+	dongu.loop = true
+	music.stream = dongu
+	music.volume_db = _music_target
+	add_child(music)
 	set_enabled(bool(main.save.get("sound", true)) and (not main.dev or main.args.has("sound")))
-	calm.play()
-	drive.play()
+	music.play()
 
 
 func _exit_tree() -> void:
-	calm.stop()
-	drive.stop()
-	calm.stream = null
-	drive.stream = null
+	music.stop()
+	music.stream = null
 
 
 func set_enabled(on: bool) -> void:
@@ -61,17 +54,14 @@ func set_enabled(on: bool) -> void:
 
 
 func music_mode(m: String) -> void:
-	_drive_target = 0.0 if m == "combat" else -60.0
+	_music_target = 0.0 if m == "combat" else -10.0
 
 
 func _process(dt: float) -> void:
 	for k in cool.keys():
 		cool[k] = float(cool[k]) - dt
-	if drive != null:
-		drive.volume_db = move_toward(drive.volume_db, _drive_target, dt * (40.0 if _drive_target > drive.volume_db else 25.0))
-		# iki katman aynı uzunlukta; kayarsa eşitle
-		if absf(drive.get_playback_position() - calm.get_playback_position()) > 0.05:
-			drive.seek(calm.get_playback_position())
+	if music != null:
+		music.volume_db = move_toward(music.volume_db, _music_target, dt * 12.0)
 
 
 func play(sound: String, volume_db: float = 0.0, pitch: float = 0.0) -> void:
@@ -111,6 +101,10 @@ func on_event(e: Dictionary) -> void:
 				play("spawn", -14.0)
 		"block":
 			play("block", -3.0)
+		"slam":
+			play("slam_hot" if e.hot else "slam", -2.0)
+		"hot_warn":
+			play("hot", -8.0, 1.0)
 		"guard_break":
 			play("guard_break")
 		"charge":
@@ -207,6 +201,9 @@ static func build_all() -> Dictionary:
 	s["spawn"] = tone(180.0, 640.0, 0.5, 0.18, 3.0)
 	s["block"] = mix(tone(640.0, 600.0, 0.15, 0.35, 25.0, 1), noise(0.07, 0.4, 0.8, 0.5, 40.0, 9))
 	s["guard_break"] = mix(mix(tone(320.0, 90.0, 0.4, 0.5, 6.0, 1), noise(0.35, 0.55, 0.7, 0.1, 8.0, 10)), tone(1300.0, 500.0, 0.2, 0.15, 15.0))
+	s["slam"] = mix(tone(120.0, 45.0, 0.22, 0.7, 14.0), tone(980.0, 700.0, 0.16, 0.22, 20.0, 1))
+	s["slam_hot"] = mix(mix(tone(120.0, 40.0, 0.35, 0.7, 9.0), noise(0.4, 0.5, 0.7, 0.2, 7.0, 11)), tone(1500.0, 300.0, 0.25, 0.2, 10.0, 2))
+	s["hot"] = mix(tone(330.0, 330.0, 0.16, 0.3, 8.0, 1), tone(330.0, 330.0, 0.16, 0.3, 8.0, 1), 0.24)
 	s["charge"] = tone(220.0, 520.0, 0.3, 0.25, 5.0, 2)
 	var arp := PackedFloat32Array()
 	var notes := [523.25, 659.25, 783.99, 1046.5]
@@ -228,44 +225,3 @@ static func build_all() -> Dictionary:
 	for k in s:
 		out[k] = to_wav(s[k])
 	return out
-
-
-## İki eş uzunlukta döngü: calm (ped + arpej), drive (davul + bas).
-static func build_music() -> Dictionary:
-	var beat := 60.0 / BPM
-	var bars := 4
-	var total := beat * 4.0 * float(bars)
-	var n := int(total * RATE)
-	var calm := PackedFloat32Array()
-	calm.resize(n)
-	var drive := PackedFloat32Array()
-	drive.resize(n)
-	# A minör: ölçü başına kök (A, F, C, G)
-	var roots := [110.0, 87.31, 130.81, 98.0]
-	var minor := [0, 3, 7, 10, 12, 15]
-	for b in bars:
-		var root: float = roots[b]
-		var t0 := float(b) * beat * 4.0
-		# ped: kök + beşli, yumuşak
-		var pad := tone(root * 2.0, root * 2.0, beat * 4.0, 0.07, 0.4, 0, 0.4)
-		calm = mix(calm, pad, t0)
-		calm = mix(calm, tone(root * 3.0, root * 3.0, beat * 4.0, 0.04, 0.4, 0, 0.4), t0)
-		# arpej: on altılıklar yerine sekizlikler
-		for i in 8:
-			var semi: int = minor[(i * 2 + b) % minor.size()]
-			var f := root * 4.0 * pow(2.0, float(semi) / 12.0)
-			calm = mix(calm, tone(f, f, beat * 0.45, 0.05, 9.0), t0 + float(i) * beat * 0.5)
-		# davul: tekme her vuruşta, trampet 2 ve 4'te, zil arada
-		for q in 4:
-			var tq := t0 + float(q) * beat
-			drive = mix(drive, tone(150.0, 42.0, 0.22, 0.55, 14.0), tq)
-			if q % 2 == 1:
-				drive = mix(drive, noise(0.16, 0.32, 0.55, 0.3, 16.0, b * 10 + q), tq)
-			drive = mix(drive, noise(0.04, 0.12, 0.95, 0.9, 60.0, b * 100 + q), tq + beat * 0.5)
-		# bas: sekizlik nabız
-		for i in 8:
-			var bf := root * (1.0 if i % 4 != 3 else 1.5)
-			drive = mix(drive, tone(bf, bf, beat * 0.42, 0.22, 7.0, 2), t0 + float(i) * beat * 0.5)
-	calm.resize(n)
-	drive.resize(n)
-	return {"calm": calm, "drive": drive}

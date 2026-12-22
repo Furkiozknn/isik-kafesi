@@ -22,7 +22,7 @@ func ok(cond: bool, what: String) -> void:
 func _init() -> void:
 	var tests := ["test_geometri", "test_hareket", "test_atilma", "test_kesik", "test_kombo", "test_kalkan", "test_hasar",
 		"test_savus_mermi", "test_savus_mizrak", "test_bolunen", "test_dusman_davranis", "test_dalga", "test_dogus_yonu",
-		"test_skor", "test_guclendirme", "test_merhamet", "test_savus_sayim", "test_rekor", "test_bot_uzun", "test_derleme", "test_koc"]
+		"test_skor", "test_guclendirme", "test_merhamet", "test_savus_sayim", "test_rekor", "test_bot_uzun", "test_derleme", "test_koc", "test_carpma", "test_kafes"]
 	for t in tests:
 		var before := failed
 		var t0 := Time.get_ticks_msec()
@@ -521,6 +521,75 @@ func test_bot_uzun() -> bool:
 	ok(not stuck, "hicbir dalga 3 dakikadan uzun surmedi")
 	ok(max_e <= 45 and max_b < 200, "varlik sayisi sinirli")
 	ok(best_wave >= 4, "bot en az 4. dalgaya ulasti (%d)" % best_wave)
+	return true
+
+
+## Vurulan düşman duvara ya da direğe girince ek hasar alır; kendi yürüyüşüyle duvara değen almaz.
+func test_carpma() -> bool:
+	var s = empty_sim()
+	s.p_pos = Vector2(250, 0)
+	var e = s.spawn_enemy("bolunen", Vector2(290, 0), false)
+	e.hp = 5
+	s._damage(e, 1, Vector2.RIGHT, 420.0 * e.r / 11.0, "kesik")
+	steps(s, 12)
+	ok(e.hp == 3 and s.stats.carpma == 1 and has_event(s, "slam"), "duvara carpma ek hasar (can %d)" % e.hp)
+	ok(e.stun > 0.2, "carpan sersemler")
+	var s2 = empty_sim()
+	var e2 = s2.spawn_enemy("avci", Vector2(300, 0), false)
+	e2.hp = 5
+	e2.vel = Vector2(400, 0)
+	s2.step(D.STEP, NO)
+	ok(e2.hp == 5, "vurulmadan duvara degen hasar almaz")
+	var s3 = empty_sim()
+	s3.p_pos = Vector2(-60, 0)
+	s3.pillars = [Vector2(60, 0)]
+	var e3 = s3.spawn_enemy("avci", Vector2(5, 0), false)
+	e3.hp = 5
+	s3._damage(e3, 1, Vector2.RIGHT, 420.0, "kesik")
+	steps(s3, 12)
+	ok(e3.hp == 3, "direge carpma ek hasar (can %d)" % e3.hp)
+	return true
+
+
+func test_kafes() -> bool:
+	ok(Sim.cage_for(1).is_empty() and Sim.cage_for(2).is_empty() and Sim.cage_for(5).is_empty() and Sim.cage_for(10).is_empty(), "ilk dalgalar ve ilk patronlar duz kafes")
+	ok(Sim.cage_for(3) == ["direk"] and Sim.cage_for(4) == ["ayna"] and Sim.cage_for(6) == ["kizgin"], "desenler sirayla tanitilir")
+	ok(Sim.cage_for(11).size() == 2, "10. dalgadan sonra iki desen")
+	# ayna: mermi bir kez seker, ikincisinde söner
+	var s = empty_sim()
+	s.cage = ["ayna"]
+	s.p_pos = Vector2(0, 250)
+	s._fire(Vector2(300, 0), Vector2(300, 0))
+	steps(s, 10)
+	ok(s.bullets.size() == 1 and s.bullets[0].vel.x < 0.0, "ayna mermiyi sektirir")
+	s.bullets[0].life = 9.0
+	steps(s, 140)
+	ok(s.bullets.is_empty(), "ikinci duvarda soner")
+	# direk: mermiyi keser, yuruyeni durdurur, atilan gecer
+	var d = empty_sim()
+	d.pillars = [Vector2(60, 0)]
+	d._fire(Vector2(150, 0), Vector2(-300, 0))
+	steps(d, 60, {"move": Vector2.RIGHT, "aim": Vector2.RIGHT})
+	ok(d.bullets.is_empty() and d.hp == d.max_hp, "direk siper")
+	ok(d.p_pos.x < 40.0, "direk yurumeyi durdurur (%.0f)" % d.p_pos.x)
+	d.step(D.STEP, {"move": Vector2.RIGHT, "aim": Vector2.RIGHT, "dash": true})
+	steps(d, 12, {"move": Vector2.RIGHT, "aim": Vector2.RIGHT})
+	ok(d.p_pos.x > 90.0, "atilan direkten gecer (%.0f)" % d.p_pos.x)
+	# kizgin duvar: uyarida yakmaz, sonra yakar; carpan dusman 3 hasar alir
+	var k = empty_sim()
+	k.cage = ["kizgin"]
+	k.hot_side = 1
+	k.hot_warn = 1.0
+	k.p_pos = Vector2(309, 0)
+	steps(k, 30)
+	ok(k.hp == k.max_hp, "uyari surerken yakmaz")
+	steps(k, 40)
+	ok(k.hp == k.max_hp - 1 and k.last_hurt == "kizgin", "kizgin duvar yakar")
+	var e = k.spawn_enemy("bolunen", Vector2(290, 200), false)
+	e.hp = 9
+	k._damage(e, 1, Vector2.RIGHT, 420.0 * e.r / 11.0, "kesik")
+	steps(k, 12)
+	ok(e.hp == 9 - 1 - D.HOT_DAMAGE, "kizgin duvara carpan yanar (can %d)" % e.hp)
 	return true
 
 

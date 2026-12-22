@@ -29,6 +29,8 @@ class Enemy:
 	var last_dash := -1
 	var spiral := 0.0            # patron sarmal ateşi kalan süre
 	var sub := 0.0               # sarmal atış aralığı
+	var knocked := 0.0           # oyuncu vurdu: bu süre içinde duvara girerse çarpma hasarı
+	var bump := Vector2.ZERO     # bu adımda çarptığı direğin yüzey yönü
 
 	func active() -> bool:
 		return spawn_t <= 0.0 and hp > 0
@@ -44,6 +46,7 @@ class Bullet:
 	var life := 4.0
 	var hit := {}
 	var homing := false
+	var bounces := 0
 
 
 var rng := RandomNumberGenerator.new()
@@ -64,7 +67,7 @@ var next_id := 1
 var easy := false                    # Rahat mod: ek can, yavaş mermi/düşman, yarım puan
 var _parry_counted := false
 var stats := {"kesik": 0, "isabet": 0, "atilma": 0, "savus": 0, "savus_basari": 0, "hasar_alinan": 0,
-	"engellenen": 0, "olum": {}, "hasar_kaynagi": {}}
+	"engellenen": 0, "carpma": 0, "olum": {}, "hasar_kaynagi": {}}
 
 # oyuncu
 var p_pos := Vector2.ZERO
@@ -94,6 +97,12 @@ var spawn_t := 0.0
 var spawn_gap := 1.5
 var max_alive := 6
 var boss_alive := false
+# kafes deseni
+var cage: Array = []                 # direk | ayna | kizgin (birden çok olabilir)
+var pillars: Array = []
+var hot_side := -1                   # 0 üst, 1 sağ, 2 alt, 3 sol; -1 yok
+var hot_t := 0.0                     # yaktığı kalan süre
+var hot_warn := 0.0                  # uyarı süresi
 var last_hurt := ""             # son darbenin kaynağı (oyun sonu ipucu)
 
 
@@ -189,6 +198,7 @@ func step(dt: float, input: Dictionary) -> void:
 	if phase != "fight":
 		return
 	time += dt
+	_cage(dt)
 	_player(dt, input)
 	_enemies(dt)
 	_bullets(dt)
@@ -198,6 +208,75 @@ func step(dt: float, input: Dictionary) -> void:
 	_cleanup()
 	_score_tick(dt)
 	_director(dt)
+
+
+## Dalganın kafes deseni: patronsuz dalgalarda sırayla, 10. dalgadan sonra ikişer ikişer.
+static func cage_for(n: int) -> Array:
+	if n % D.BOSS_EVERY == 0:
+		return ["direk", "kizgin"] if n >= 20 else []
+	if n < 3:
+		return []
+	var i := n - n / D.BOSS_EVERY - 3
+	var out := [D.CAGE_ORDER[i % 3]]
+	if n > 10:
+		out.append(D.CAGE_ORDER[(i + 1) % 3])
+	return out
+
+
+func _set_cage(n: int) -> void:
+	cage = cage_for(n)
+	pillars = []
+	if "direk" in cage:
+		if n % 2 == 1:
+			pillars = [Vector2(-140, -140), Vector2(140, -140), Vector2(140, 140), Vector2(-140, 140)]
+		else:
+			pillars = [Vector2(0, -160), Vector2(160, 0), Vector2(0, 160), Vector2(-160, 0)]
+	hot_side = -1
+	hot_t = 0.0
+	hot_warn = 0.0
+
+
+func _cage(dt: float) -> void:
+	if not ("kizgin" in cage):
+		return
+	if hot_warn > 0.0:
+		hot_warn -= dt
+		if hot_warn <= 0.0:
+			hot_t = D.HOT_TIME
+			_emit("hot", {"side": hot_side})
+	elif hot_t > 0.0:
+		hot_t -= dt
+	else:
+		hot_side = (hot_side + 1 + (wave + int(time)) % 3) % 4 if hot_side >= 0 else wave % 4
+		hot_warn = D.HOT_WARN
+		_emit("hot_warn", {"side": hot_side})
+
+
+static func side_normal(side: int) -> Vector2:      # duvardan içeri bakan yön
+	return [Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2.RIGHT][side]
+
+
+func hot_active() -> bool:
+	return hot_side >= 0 and hot_t > 0.0 and hot_warn <= 0.0
+
+
+## Noktanın kızgın duvara uzaklığı; duvar kızgın değilse çok büyük.
+func hot_distance(p: Vector2) -> float:
+	return D.HALF + p.dot(side_normal(hot_side)) if hot_active() else 1.0e9
+
+
+## Daire bir direğe giriyorsa yüzeyin dışa bakan yönü, yoksa sıfır.
+func pillar_at(p: Vector2, r: float) -> int:
+	for i in pillars.size():
+		if circles_overlap(p, r, pillars[i], D.PILLAR_R):
+			return i
+	return -1
+
+
+func pillar_out(p: Vector2, r: float, i: int) -> Vector2:
+	var n: Vector2 = p - pillars[i]
+	n = n.normalized() if n.length() > 0.01 else Vector2.RIGHT
+	return pillars[i] + n * (D.PILLAR_R + r)
 
 
 func _player(dt: float, input: Dictionary) -> void:
@@ -283,6 +362,12 @@ func _player(dt: float, input: Dictionary) -> void:
 		if absf(c.y - p_pos.y) > 0.01:
 			p_vel.y = 0.0
 		p_pos = c
+	if dash_t <= 0.0:                    # atılırken direklerin içinden geçilir
+		var pi := pillar_at(p_pos, D.P_RADIUS)
+		if pi >= 0:
+			p_pos = pillar_out(p_pos, D.P_RADIUS, pi)
+	if hot_distance(p_pos) < D.P_RADIUS + D.HOT_DEPTH:
+		_hurt_player(p_pos - side_normal(hot_side) * 20.0, "kizgin")
 
 
 func slash_active() -> bool:
@@ -323,6 +408,7 @@ func spawn_enemy(kind: String, pos: Vector2, warn: bool = true) -> Enemy:
 func _enemies(dt: float) -> void:
 	for e: Enemy in enemies:
 		e.flash = maxf(e.flash - dt, 0.0)
+		e.knocked = maxf(e.knocked - dt, 0.0)
 		if e.spawn_t > 0.0:
 			e.spawn_t -= dt
 			continue
@@ -362,6 +448,8 @@ func _enemies(dt: float) -> void:
 		e.pos += e.vel * dt
 		var c := _clamp_arena(e.pos, e.r)
 		if c != e.pos:
+			var wall_n := Vector2(signf(c.x - e.pos.x) if absf(c.x - e.pos.x) > 0.01 else 0.0, signf(c.y - e.pos.y) if absf(c.y - e.pos.y) > 0.01 else 0.0)
+			var into := maxf(-e.vel.x * wall_n.x, -e.vel.y * wall_n.y)
 			if absf(c.x - e.pos.x) > 0.01:
 				e.vel.x = -e.vel.x * 0.5
 			if absf(c.y - e.pos.y) > 0.01:
@@ -371,6 +459,39 @@ func _enemies(dt: float) -> void:
 				e.state = "tired"
 				e.t = 0.9
 				_emit("wall", {"pos": e.pos})
+				if hot_distance(e.pos) < e.r + D.HOT_DEPTH:      # kendi hücumuyla kızgın duvara girdi
+					_slam(e, wall_n)
+			elif e.knocked > 0.0 and into > D.SLAM_SPEED:
+				_slam(e, wall_n)
+		e.bump = Vector2.ZERO
+		var pi := pillar_at(e.pos, e.r)
+		if pi >= 0:
+			var out := pillar_out(e.pos, e.r, pi)
+			var n := (out - pillars[pi] as Vector2).normalized()
+			e.bump = n
+			var hit_v := -e.vel.dot(n)
+			e.pos = out + n.orthogonal() * e.strafe * 40.0 * dt      # tam karşıdan gelen takılmasın, kenarından kaysın
+			if e.state == "charge" and e.kind != "koc":
+				e.state = "tired"
+				e.t = 1.2
+				e.vel = n * 90.0
+				_emit("wall", {"pos": e.pos})
+			elif e.knocked > 0.0 and hit_v > D.SLAM_SPEED:
+				e.vel += n * hit_v * 1.4
+				_slam(e, n)
+
+
+## Kafese çarpma: vurulan düşman duvara ya da direğe girince ek hasar alır ve sersemler.
+func _slam(e: Enemy, n: Vector2) -> void:
+	if e.hp <= 0:
+		return
+	e.knocked = 0.0
+	var hot := hot_distance(e.pos) < e.r + D.HOT_DEPTH
+	stats.carpma += 1
+	_emit("slam", {"pos": e.pos - n * e.r, "dir": n, "hot": hot})
+	_emit("shake", {"amount": 5.0 if hot else 3.0})
+	if not _damage(e, D.HOT_DAMAGE if hot else 1, n, 90.0, "kafes") and not (e.kind in D.BOSSES):
+		e.stun = maxf(e.stun, D.SLAM_STUN)
 
 
 func _mizrak(e: Enemy, dt: float, dir: Vector2, dist: float) -> void:
@@ -514,6 +635,10 @@ func _koc(e: Enemy, dt: float, dir: Vector2, dist: float) -> void:
 			e.vel = e.aim * 560.0
 			var lim := D.HALF - e.r - 2.0
 			var wall := (absf(e.pos.x) >= lim and e.aim.x * e.pos.x > 0.0) or (absf(e.pos.y) >= lim and e.aim.y * e.pos.y > 0.0)
+			if wall and hot_distance(e.pos) < e.r + D.HOT_DEPTH + 4.0:
+				_slam(e, side_normal(hot_side))
+			if e.bump != Vector2.ZERO and e.bump.dot(e.aim) < -0.3:
+				wall = true
 			if wall or e.t <= 0.0:
 				var n := 9 if angry else 7
 				var back := e.aim.angle() + PI
@@ -570,7 +695,19 @@ func _bullets(dt: float) -> void:
 				b.vel = b.vel.rotated(clampf(wrapf((h.pos - b.pos).angle() - b.vel.angle(), -PI, PI), -5.0 * dt, 5.0 * dt))
 		b.pos += b.vel * dt
 		if absf(b.pos.x) > D.HALF or absf(b.pos.y) > D.HALF:
-			b.life = 0.0
+			if "ayna" in cage and b.bounces < 1:
+				b.bounces += 1
+				if absf(b.pos.x) > D.HALF:
+					b.vel.x = -b.vel.x
+				if absf(b.pos.y) > D.HALF:
+					b.vel.y = -b.vel.y
+				b.pos = _clamp_arena(b.pos, 1.0)
+				_emit("bounce", {"pos": b.pos})
+			else:
+				b.life = 0.0
+		elif b.owner == "enemy" and not pillars.is_empty() and pillar_at(b.pos, b.r) >= 0:
+			b.life = 0.0                 # direk siperdir; oyuncunun ışığı içinden geçer
+			_emit("bounce", {"pos": b.pos})
 		if b.life <= 0.0:
 			continue
 		if b.owner == "enemy":
@@ -629,7 +766,7 @@ func _slash_hits() -> void:
 			_emit("block", {"pos": e.pos + Vector2.from_angle(e.angle) * e.r, "dir": dir})
 			continue
 		any = true
-		if _damage(e, slash_damage(), dir, D.SLASH_KNOCK, "kesik"):
+		if _damage(e, slash_damage(), dir, D.SLASH_KNOCK * (1.4 if slash_power else 1.0), "kesik"):
 			killed = true
 	if any and not slash_hit_any:
 		slash_hit_any = true
@@ -653,6 +790,8 @@ func _damage(e: Enemy, amount: int, dir: Vector2, knock: float, src: String) -> 
 	e.flash = 0.12
 	var mass := e.r / 11.0
 	e.vel += dir * knock / mass
+	if src != "kafes":
+		e.knocked = D.SLAM_WINDOW
 	if e.kind == "mizrak" and e.state == "charge":
 		e.state = "tired"
 		e.t = 0.9
@@ -784,12 +923,13 @@ func start_wave(n: int) -> void:
 	max_alive = mini(5 + n, 12 + n / 3)
 	spawn_t = 1.2
 	phase = "fight"
+	_set_cage(n)
 	if n % D.BOSS_EVERY == 0:
 		budget = 0 if n == D.BOSS_EVERY else int(budget * 0.5)   # ilk patron tek başına (+ çağırdıkları)
 		var boss_kind: String = D.BOSSES[(n / D.BOSS_EVERY - 1) % D.BOSSES.size()]
 		spawn_enemy(boss_kind, _spawn_point(true))
 		_emit("boss", {"wave": n, "kind": boss_kind})
-	_emit("wave_start", {"wave": n})
+	_emit("wave_start", {"wave": n, "cage": cage})
 
 
 func unlocked(n: int) -> Array:

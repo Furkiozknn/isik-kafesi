@@ -76,6 +76,13 @@ func on_event(e: Dictionary) -> void:
 		"block":
 			burst(e.pos, P.KALKAN_YAYI, 12, 260.0, -e.dir, 0.9, 6.0)
 			ring(e.pos, 4.0, 18.0, P.KALKAN_YAYI, 0.15, 2.0)
+		"slam":
+			var sc := P.KIZGIN if e.hot else P.KAFES.lerp(Color.WHITE, 0.4)
+			burst(e.pos, sc, 26 if e.hot else 14, 380.0, e.dir, 1.3, 10.0)
+			ring(e.pos, 6.0, 70.0 if e.hot else 44.0, sc, 0.3, 3.0)
+			text(e.pos + e.dir * 26.0, "YANDI" if e.hot else "ÇARPTI", sc, 14)
+		"bounce":
+			burst(e.pos, P.AYNA, 4, 160.0)
 		"guard_break":
 			burst(e.pos, P.KALKAN_YAYI, 26, 420.0, e.dir, 1.2, 12.0)
 			ring(e.pos, 10.0, 60.0, P.KALKAN_YAYI, 0.35, 3.0)

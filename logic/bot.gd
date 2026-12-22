@@ -131,6 +131,10 @@ func think(sim, dt: float) -> Dictionary:
 		var aim_dir: Vector2 = (target.pos - p).normalized()
 		_aim = aim_dir.rotated(rng.randf_range(-1.0, 1.0) * float(cfg.noise))
 	mv += crowd * (1.6 - float(cfg.aggro))
+	if sim.hot_side >= 0:                                 # kızgın duvardan uzak dur
+		var hd: float = D.HALF + p.dot(sim.side_normal(sim.hot_side))
+		if hd < 80.0:
+			mv += sim.side_normal(sim.hot_side) * (80.0 - hd) / 80.0 * 3.0 * float(cfg.dodge)
 	mv += -p / D.HALF * 0.5 * (p.length() / D.HALF)       # köşeye sıkışma
 	_move = mv.limit_length(1.0)
 	out.move = _move

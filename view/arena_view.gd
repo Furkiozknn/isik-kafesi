@@ -152,6 +152,7 @@ func _draw() -> void:
 		return
 	_draw_floor()
 	_draw_grid()
+	_draw_cage()
 	for e in sim.enemies:
 		_draw_enemy(e)
 	_draw_bullets()
@@ -196,6 +197,42 @@ func _draw_grid() -> void:
 			var k3 := clampf(1.0 - p.distance_to(near) / 120.0, 0.0, 1.0)
 			if k3 > 0.0:
 				draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color(P.KAFES, 0.55 * k3))
+
+
+## Kafes deseni: direkler, ayna duvarların çift çizgisi, kızgın duvar ve uyarısı.
+func _draw_cage() -> void:
+	var h := D.HALF
+	for q in sim.pillars:
+		draw_circle(q, D.PILLAR_R * 1.7, Color(P.KAFES, 0.07 + 0.08 * wave_pulse))
+		solid(poly(q, D.PILLAR_R, 6, time * 0.5), P.KAFES, 2.4, 0.2)
+		glow_line(poly(q, D.PILLAR_R * 0.5, 6, -time * 0.8), Color(P.OYUNCU_CEKIRDEK, 0.5), 1.2, true)
+	if "ayna" in sim.cage:
+		var m := h - 7.0
+		glow_line(PackedVector2Array([Vector2(-m, -m), Vector2(m, -m), Vector2(m, m), Vector2(-m, m)]), Color(P.AYNA, 0.55), 1.4, true)
+		# kenar boyunca kısa eğik parıltılar: cam hissi
+		for i in 32:
+			var q2 := _edge_point(fmod(float(i) * h * 0.25 + 30.0, h * 8.0), h - 3.5)
+			draw_line(q2 + Vector2(-4, 4), q2 + Vector2(4, -4), Color(P.AYNA, 0.35 + 0.3 * sin(time * 2.0 + float(i))), 1.2)
+	if sim.hot_side >= 0 and (sim.hot_warn > 0.0 or sim.hot_t > 0.0):
+		var n: Vector2 = sim.side_normal(sim.hot_side)
+		var along := n.orthogonal()
+		var mid := -n * h
+		if sim.hot_warn > 0.0:
+			var on := fmod(sim.hot_warn * 5.0, 1.0) < 0.55
+			var s0 := -h
+			while s0 < h:                       # uyarı: kesik çizgi yanıp söner
+				draw_line(mid + n * 6.0 + along * s0, mid + n * 6.0 + along * minf(s0 + 20.0, h), Color(P.HASAR, 0.85 if on else 0.3), 4.0)
+				s0 += 32.0
+		else:
+			var fade := clampf(sim.hot_t / 0.4, 0.0, 1.0)
+			for k in 3:                          # kenardan içeri sönen ısı
+				var dd := D.HOT_DEPTH * float(k + 1)
+				draw_colored_polygon(PackedVector2Array([mid - along * h, mid + along * h, mid + along * h + n * dd, mid - along * h + n * dd]), Color(P.HASAR, 0.13 * fade))
+			var zig := PackedVector2Array()
+			for i2 in 65:
+				var jit := absf(sin(float(i2) * 12.9 + floorf(time * 24.0) * 4.7)) * D.HOT_DEPTH
+				zig.append(mid + along * (-h + float(i2) * h / 32.0) + n * jit)
+			glow_line(zig, Color(P.KIZGIN, fade), 2.0)
 
 
 func _draw_border() -> void:
