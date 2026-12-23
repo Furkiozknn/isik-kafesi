@@ -128,3 +128,6 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 
 ## v0.11.0 (23.12.2026)
 - Market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Diken kartı 10., Gümüş kafes 15. dalgaya ulaşınca parasız açılır.
+
+## v0.11.1 (23.12.2026)
+- Müzik dosyası küçüldü, oyun daha hızlı açılır; menüde dil, ses ve görüntü düğmeleri kutunun köşesini örtmez. Android uygulaması için geri tuşu ve yarıda kalan koşunun kazancı eklendi.

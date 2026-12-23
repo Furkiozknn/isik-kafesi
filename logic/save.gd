@@ -36,6 +36,9 @@ static func load_data(path: String) -> Dictionary:
 	out.market = Market.kayit(d.get("market"))
 	if not d.has("market"):
 		Market.eski_kayit(out)
+	var y = d.get("yarim")                 # arkadayken kapanan koşunun kazancı: bir kez cüzdana geçer
+	if y is Dictionary and (y.get("k") is float or y.get("k") is int) and (y.get("p") is float or y.get("p") is int):
+		Market.kazan(out, {"k": maxi(int(y.k), 0), "p": maxi(int(y.p), 0)})
 	return out
 
 

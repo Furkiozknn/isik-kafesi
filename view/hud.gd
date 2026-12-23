@@ -335,7 +335,7 @@ func _build_overlays() -> void:
 	v.add_child(alt)
 	var quit_b := _button("Çıkış", func() -> void: main.get_tree().quit())
 	quit_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	quit_b.visible = not OS.has_feature("web")  # tarayıcıda sekme oyunun içinden kapatılamaz
+	quit_b.visible = not OS.has_feature("web") and not OS.has_feature("android")  # tarayıcıda sekme oyunun içinden kapatılamaz; Android'de çıkış geri tuşunda
 	v.add_child(quit_b)
 	v.add_child(_spacer(6))
 	var help := _label("Hareket: WASD / ok tuşları / sol çubuk\nVur: Sol tık · J · X        Atıl: Boşluk · Shift · A\nSavuştur: Sağ tık · K · B     Nişan: fare · sağ çubuk     Duraklat: Esc · P\nÜçüncü vuruş kalkanı kırar.\nDuvara çarpan düşman ek hasar alır.", 14, DIM)

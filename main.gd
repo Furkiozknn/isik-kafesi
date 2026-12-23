@@ -81,9 +81,16 @@ func _ready() -> void:
 	ortak.adres = "https://furkiozknn.github.io/isik-kafesi/"
 	ortak.kaynak = ["Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0", "Polar_34 · Futuristic Sound Effects · polar-34.itch.io · CC0"]
 	ortak.menude = func() -> bool: return state in ["menu", "pause"]
+	ortak.ana_menude = func() -> bool: return state == "menu"
+	ortak.ara_ver = _ara_ver
 	ortak.paylas = _paylas_metni
 	ortak.kose = Vector2(1, 1)
 	add_child(ortak)
+	# Sağ paneldeki boşluğa sığsın, menü kutusunun köşesini örtmesin: görüntü düğmesi kendi satırında.
+	ortak._ses_y.custom_minimum_size.x = 84
+	if ortak._goruntu_d != null:
+		ortak._goruntu_d.reparent(ortak._yigin)
+		ortak._goruntu_d.size_flags_horizontal = Control.SIZE_SHRINK_END
 	ara = preload("res://view/ara_sahne.gd").new()
 	add_child(ara)
 	sahneler = preload("res://view/sahneler.gd").new(self)
@@ -359,9 +366,21 @@ func renkler() -> void:
 
 ## Koşunun kazancını cüzdana ekler. Düello ve izlemede kazanç yoktur.
 func _kazanc(rekor: bool) -> void:
+	save.erase("yarim")
 	odul = Market.odul(sim, rekor) if bot == null and mode != "duello" else {}
 	if not odul.is_empty():
 		Market.kazan(save, odul)
+
+
+## Android uygulaması arkaya atılınca: dövüş durur, koşunun kazancı kayda yazılır (sistem uygulamayı kapatırsa kaybolmasın).
+func _ara_ver() -> void:
+	if bot != null or state not in ["play", "pause"]:
+		return
+	if state == "play" and sim.phase == "fight":
+		set_state("pause")
+	if mode != "duello":
+		save.yarim = Market.odul(sim, false)
+		kaydet()
 
 
 ## Duraklatmadan menüye: koşu yarım kalır ama toplanan kıvılcım kalır.

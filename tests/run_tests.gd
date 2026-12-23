@@ -640,6 +640,18 @@ func test_market() -> bool:
 	f.close()
 	g = Save.load_data(path)
 	ok(g.kivilcim == 0 and Market.sahip(g, "patla") == 3 and Market.sahip(g, "hucre") == 0 and g.market.tak.is_empty(), "bozuk market kaydi temizlenir")
+	var y := Save.load_data("user://olmayan_dosya.json")
+	Market.kazan(y, {"k": 10, "p": 1})
+	y.yarim = {"k": 25, "p": 2}
+	Save.save_data(path, y)
+	g = Save.load_data(path)
+	ok(g.kivilcim == 35 and g.toplam == 35 and g.prizma == 3 and not g.has("yarim"), "arkadayken kapanan kosunun kazanci cuzdana gecer")
+	Save.save_data(path, g)
+	ok(Save.load_data(path).kivilcim == 35, "yarim kazanc bir kez verilir")
+	f = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string('{"kivilcim": 5, "market": {}, "yarim": {"k": "cok"}}')
+	f.close()
+	ok(Save.load_data(path).kivilcim == 5, "bozuk yarim kazanc atlanir")
 	ok(Save.load_data("user://olmayan_dosya.json").market.al.is_empty(), "varsayilan market kirlenmez")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	return true
