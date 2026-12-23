@@ -105,3 +105,6 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 
 ## v0.8.0 (23.12.2026)
 - Atılma, darbe, kırılma, dalga ve patron için yeni fütüristik sesler. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
+
+## v0.8.1 (23.12.2026)
+- Izleme kipinden dokunarak menüye dönülür.

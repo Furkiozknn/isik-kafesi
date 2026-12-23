@@ -193,8 +193,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 				set_state("menu")
 		get_viewport().set_input_as_handled()
 		return
-	if state == "play" and bot != null and (ev is InputEventKey or ev is InputEventJoypadButton) and ev.is_pressed() and not dev:
-		set_state("menu")          # deneme modunu herhangi bir tuş bitirir
+	if state == "play" and bot != null and (ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventScreenTouch) and ev.is_pressed() and not dev:
+		set_state("menu")          # deneme modunu herhangi bir tuş ya da dokunuş bitirir
 		return
 	if state == "play" and sim.phase == "upgrade" and bot == null:
 		for i in 3:
