@@ -114,7 +114,7 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - Kısa ara sahneler: kafesin nasıl kurulduğu, ilk Çekirdek, ilk düşüş ve kafesten çıkış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 
 ## Market
-- Kurallar ve ekran `market.js` (yedi web oyununda aynı dosya, asıl testi `yaris/test/market.test.mjs`). Ürünler ve cüzdan oyunun kendi kodunda, `market` başlığı altında.
+- Kademe: üründe `kd` (yoksa standart, `n` nadir, `a` altın, `e` efsane). Efsanenin fiyatı `[{}]`, koşulu `dalga`.
 - Kurallar `logic/market.gd` (düğümsüz), ekran `view/market_ekrani.gd` (HUD katmanında, `state == "market"`). Ürün eklemek için `URUNLER` satırı ve `_ikon_ciz` simgesi yeter.
 - Kayıt: `kivilcim`, `toplam` (seviye buradan), `prizma`, `market` {al, tak, kapali}. Eski kayıt koşu sayısı ve en iyi dalgaya göre bir kez birikim alır.
 - Donanım `Sim.create` üçüncü değeri `ek` ile gider; boşken koşu eskisiyle birebir aynıdır (testli). Stoktan düşme `patla`, `yavas`, `son` olaylarında ana betikte olur.
@@ -125,3 +125,6 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 
 ## v0.10.0 (23.12.2026)
 - Oyun içi market: kıvılcım ve prizmayla laboratuvar, cep ışıkları (patlama, yavaş an, güç zarı, son kıvılcım), iki yeni güç kartı, ışık ve kafes renkleri; parlaklık, stok ve dalga kilitleriyle. Günlük koşu ve düelloda donanım kapalı.
+
+## v0.11.0 (23.12.2026)
+- Market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Diken kartı 10., Gümüş kafes 15. dalgaya ulaşınca parasız açılır.

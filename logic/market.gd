@@ -3,7 +3,9 @@ extends RefCounted
 ## Kıvılcım (k) ve prizma (p) koşudan kazanılır; seviye ("Parlaklık") kazanılan toplam kıvılcımdan hesaplanır.
 ## tur: "kademe" fiyat dizisi kadar yükselir · "stok" en çok `max` taşınır, kullanınca azalır · "tek" bir kez alınır.
 ## Donanım, cep ışıkları ve yeni kartlar yalnız tek kişilik koşuda çalışır (ek()); renkler her kipte görünür.
+## kd (kademe rozeti): yoksa standart · "n" nadir · "a" altın · "e" efsane; efsane parayla alınmaz, `dalga` ile açılır.
 
+const KADEME := {"s": "Standart", "n": "Nadir", "a": "Altın", "e": "Efsane"}
 const ADIM := 40                     # n. seviye için toplam ADIM*n*(n-1)/2 kıvılcım gerekir
 const GRUPLAR := [
 	{"id": "lab", "ad": "Laboratuvar", "not": "Kalıcıdır, yalnız Oyna kipinde çalışır. Günlük koşuda ve düelloda herkes eşittir."},
@@ -13,21 +15,21 @@ const GRUPLAR := [
 	{"id": "kafes", "ad": "Kafesin rengi", "not": ""},
 ]
 const URUNLER := [
-	{"id": "menzil", "grup": "lab", "tur": "kademe", "ad": "Odak merceği", "acik": "Her kademe kesiği %6 uzağa eriştirir.", "fiyat": [{"k": 60}, {"k": 120}, {"k": 200}], "sv": [1, 3, 6]},
-	{"id": "sogut", "grup": "lab", "tur": "kademe", "ad": "Soğutucu", "acik": "Her kademe atılma beklemesini %7 kısaltır.", "fiyat": [{"k": 60}, {"k": 130}, {"k": 220}], "sv": [2, 4, 7]},
-	{"id": "hucre", "grup": "lab", "tur": "kademe", "ad": "Yedek hücre", "acik": "Her kademe koşuya bir fazla canla başlatır.", "fiyat": [{"k": 150}, {"k": 240, "p": 1}], "sv": [3, 6]},
+	{"id": "menzil", "grup": "lab", "kd": "n", "tur": "kademe", "ad": "Odak merceği", "acik": "Her kademe kesiği %6 uzağa eriştirir.", "fiyat": [{"k": 60}, {"k": 120}, {"k": 200}], "sv": [1, 3, 6]},
+	{"id": "sogut", "grup": "lab", "kd": "n", "tur": "kademe", "ad": "Soğutucu", "acik": "Her kademe atılma beklemesini %7 kısaltır.", "fiyat": [{"k": 60}, {"k": 130}, {"k": 220}], "sv": [2, 4, 7]},
+	{"id": "hucre", "grup": "lab", "kd": "n", "tur": "kademe", "ad": "Yedek hücre", "acik": "Her kademe koşuya bir fazla canla başlatır.", "fiyat": [{"k": 150}, {"k": 240, "p": 1}], "sv": [3, 6]},
 	{"id": "patla", "grup": "cep", "tur": "stok", "ad": "Işık patlaması", "acik": "F ya da Patla düğmesi: yakındaki mermileri siler, düşmanları 2 hasarla savurur.", "fiyat": [{"k": 40}], "sv": [2], "max": 3},
 	{"id": "yavas", "grup": "cep", "tur": "stok", "ad": "Yavaş an", "acik": "Q ya da Yavaş düğmesi: düşmanlar ve mermileri 4 saniye ağırlaşır.", "fiyat": [{"k": 60}], "sv": [3], "max": 3},
 	{"id": "zar", "grup": "cep", "tur": "stok", "ad": "Güç zarı", "acik": "Güç seçerken üç kartı bir kez yeniden çeker.", "fiyat": [{"k": 50}], "sv": [4], "max": 3},
-	{"id": "son", "grup": "cep", "tur": "stok", "ad": "Son kıvılcım", "acik": "Son canın gidince 2 canla yeniden yanarsın.", "fiyat": [{"p": 2}], "sv": [5], "max": 2},
-	{"id": "yanki", "grup": "kart", "tur": "tek", "ad": "Yankı", "acik": "Savuşturma, çevrendeki düşmanlara da 1 hasar verir.", "fiyat": [{"k": 120, "p": 1}], "sv": [3]},
-	{"id": "diken", "grup": "kart", "tur": "tek", "ad": "Diken", "acik": "Can yitirince yakındaki düşmanları 2 hasarla savurur.", "fiyat": [{"k": 200, "p": 2}], "sv": [6], "dalga": 10},
+	{"id": "son", "grup": "cep", "kd": "n", "tur": "stok", "ad": "Son kıvılcım", "acik": "Son canın gidince 2 canla yeniden yanarsın.", "fiyat": [{"p": 2}], "sv": [5], "max": 2},
+	{"id": "yanki", "grup": "kart", "kd": "n", "tur": "tek", "ad": "Yankı", "acik": "Savuşturma, çevrendeki düşmanlara da 1 hasar verir.", "fiyat": [{"k": 120, "p": 1}], "sv": [3]},
+	{"id": "diken", "grup": "kart", "kd": "e", "tur": "tek", "ad": "Diken", "acik": "Can yitirince yakındaki düşmanları 2 hasarla savurur.", "fiyat": [{}], "sv": [1], "dalga": 10},
 	{"id": "zumrut", "grup": "isik", "tur": "tek", "yer": "isik", "renk": "#20f050", "ad": "Zümrüt ışık", "acik": "Eski bir göstergenin yeşili.", "fiyat": [{"k": 70}], "sv": [1]},
-	{"id": "kobalt", "grup": "isik", "tur": "tek", "yer": "isik", "renk": "#3f6dff", "ad": "Kobalt ışık", "acik": "Derin ve sakin bir mavi.", "fiyat": [{"k": 140}], "sv": [3]},
-	{"id": "ay", "grup": "isik", "tur": "tek", "yer": "isik", "renk": "#e3e9ff", "ad": "Ay ışığı", "acik": "Laboratuvarın tek penceresinden düştü.", "fiyat": [{"k": 120, "p": 2}], "sv": [5]},
+	{"id": "kobalt", "grup": "isik", "kd": "n", "tur": "tek", "yer": "isik", "renk": "#3f6dff", "ad": "Kobalt ışık", "acik": "Derin ve sakin bir mavi.", "fiyat": [{"k": 140}], "sv": [3]},
+	{"id": "ay", "grup": "isik", "kd": "a", "tur": "tek", "yer": "isik", "renk": "#e3e9ff", "ad": "Ay ışığı", "acik": "Laboratuvarın tek penceresinden düştü.", "fiyat": [{"k": 120, "p": 2}], "sv": [5]},
 	{"id": "buz", "grup": "kafes", "tur": "tek", "yer": "kafes", "renk": "#2f86ff", "ad": "Buz kafes", "acik": "Kenarlar ve direkler buz mavisi olur.", "fiyat": [{"k": 80}], "sv": [2]},
-	{"id": "yosun", "grup": "kafes", "tur": "tek", "yer": "kafes", "renk": "#20b858", "ad": "Yosun kafes", "acik": "Kenarlar ve direkler yosun yeşili olur.", "fiyat": [{"k": 160}], "sv": [4]},
-	{"id": "gumus", "grup": "kafes", "tur": "tek", "yer": "kafes", "renk": "#c3cbe8", "ad": "Gümüş kafes", "acik": "15. dalgayı görenlerin kafesi.", "fiyat": [{"p": 4}], "sv": [8], "dalga": 15},
+	{"id": "yosun", "grup": "kafes", "kd": "a", "tur": "tek", "yer": "kafes", "renk": "#20b858", "ad": "Yosun kafes", "acik": "Kenarlar ve direkler yosun yeşili olur.", "fiyat": [{"k": 160}], "sv": [4]},
+	{"id": "gumus", "grup": "kafes", "kd": "e", "tur": "tek", "yer": "kafes", "renk": "#c3cbe8", "ad": "Gümüş kafes", "acik": "15. dalgayı görenlerin kafesi.", "fiyat": [{}], "sv": [1], "dalga": 15},
 ]
 
 

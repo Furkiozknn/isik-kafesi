@@ -7,6 +7,8 @@ const P = preload("res://view/palet.gd")
 
 const PRIZMA := Color("#c9a4ff")
 const EKSIK := Color("#ffb27a")            # kilit ve eksik nedeni
+const KADEME_RENK := {"s": Color("#8b86b8"), "n": Color("#4b8df0"), "a": Color("#ffd84a"), "e": Color("#c86bff")}
+const KADEME_NOT := {"s": "erken açılır", "n": "seviye atladıkça açılır", "a": "en gösterişlileri", "e": "parayla alınmaz, başarıyla açılır"}
 const PARA := {"k": "kıvılcım", "p": "prizma"}
 
 var main
@@ -47,6 +49,7 @@ func kur(p_main, p_hud) -> void:
 	ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ic.add_theme_constant_override("separation", 8)
 	liste.add_child(ic)
+	ic.add_child(_kademeler())
 	for g: Dictionary in Market.GRUPLAR:
 		ic.add_child(hud._label(g.ad, 24, P.OYUNCU))
 		if g["not"] != "":
@@ -92,6 +95,36 @@ func _baslik() -> HBoxContainer:
 	return h
 
 
+## Kademe açıklaması: dört rozet ve ne demek oldukları.
+func _kademeler() -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	for kd: String in Market.KADEME:
+		h.add_child(_rozet(kd))
+		h.add_child(hud._label(KADEME_NOT[kd], 15, P.YAZI_SOLUK))
+		var ara := Control.new()
+		ara.custom_minimum_size = Vector2(10, 0)
+		h.add_child(ara)
+	return h
+
+
+func _rozet(kd: String) -> PanelContainer:
+	var k := PanelContainer.new()
+	var c: Color = KADEME_RENK[kd]
+	var b := _duz(c if kd != "s" else Color("#3a3560"))
+	b.content_margin_left = 8.0
+	b.content_margin_right = 8.0
+	b.content_margin_top = 1.0
+	b.content_margin_bottom = 1.0
+	k.add_theme_stylebox_override("panel", b)
+	k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l: Label = hud._label(Market.KADEME[kd], 14, P.YAZI if kd == "s" else P.GOLGE)
+	l.add_theme_constant_override("outline_size", 0)
+	k.add_child(l)
+	return k
+
+
 func _duz(c: Color) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = c
@@ -130,6 +163,7 @@ func _kart(u: Dictionary) -> PanelContainer:
 	yazi.add_child(ad)
 	var durum: Label = hud._label("", 14, P.YAZI_SOLUK)
 	yazi.add_child(durum)
+	ust.add_child(_rozet(u.get("kd", "s")))
 	v.add_child(_satir(u.acik, 15, P.YAZI))
 	var bosluk := Control.new()                             # düğmeler aynı satırda dipte dursun
 	bosluk.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -211,7 +245,7 @@ func yenile() -> void:
 		k.neden.visible = neden != ""
 		var takili: bool = u.has("yer") and d.market.tak.get(u.yer, "") == u.id
 		if not s.dolu:
-			k.al.text = fiyat_yazi(s.fiyat)
+			k.al.text = fiyat_yazi(s.fiyat) if not s.fiyat.is_empty() else ("Kilitli" if k.kilitli else "Al")
 			k.al.disabled = not s.alinir
 		elif u.has("yer"):
 			k.al.text = "Kullanılıyor" if takili else "Kullan"
@@ -222,7 +256,13 @@ func yenile() -> void:
 		if k.sec != null:
 			k.sec.visible = s.n > 0
 			k.sec.text = "Sıradaki koşuda: kapalı" if d.market.kapali.has(u.id) else "Sıradaki koşuda: açık"
-		k.kok.add_theme_stylebox_override("panel", hud._box(P.DUGME, P.ALTIN if takili else Color(P.KAFES, 0.25 if k.kilitli else 0.6), 2, 8, 14.0))
+		var kd: String = u.get("kd", "s")
+		var cer: Color = KADEME_RENK[kd]
+		var kutu: StyleBoxFlat = hud._box(P.DUGME_UST if takili else P.DUGME, Color(cer, 0.55 if k.kilitli else 1.0), {"s": 1, "n": 2, "a": 3, "e": 3}[kd], 8, 14.0)
+		if kd == "e":                                       # efsane: altın dış halka
+			kutu.shadow_color = Color(P.ALTIN, 0.75)
+			kutu.shadow_size = 3
+		k.kok.add_theme_stylebox_override("panel", kutu)
 		k.ikon.queue_redraw()
 
 

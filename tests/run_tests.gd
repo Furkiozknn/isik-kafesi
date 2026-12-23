@@ -618,7 +618,9 @@ func test_market() -> bool:
 	ok(Market.al(d, "patla") and Market.al(d, "patla") and not Market.al(d, "patla") and Market.sahip(d, "patla") == 3, "stok ucte durur")
 	ok(Market.durum(d, "gumus").kosul == 15 and not Market.al(d, "gumus"), "gumus kafes 15. dalgayi ister")
 	d.best_wave = 15
+	var cuzdan := [d.kivilcim, d.prizma]
 	ok(Market.al(d, "gumus") and Market.renk(d, "kafes", Color.BLACK) == Color("#c3cbe8"), "kosul saglaninca alinir ve takilir")
+	ok(cuzdan == [d.kivilcim, d.prizma], "efsane parasiz acilir")
 	ok(Market.tak(d, "gumus") and Market.renk(d, "kafes", Color.BLACK) == Color.BLACK, "ikinci dokunus cikarir")
 	ok(not Market.tak(d, "menzil"), "donanim takilmaz")
 	var path := "user://test_market.json"
