@@ -2,6 +2,16 @@ extends RefCounted
 ## Türkçe metin -> İngilizcesi. Biçim dil.gd içinde anlatılır.
 
 const TABLO := [
+	["Geç", "Skip"], ["Hikâye", "Story"],
+	["Laboratuvarda gece. Bütün ışıklar söndü, biri hariç.", "Night in the lab. Every light went out but one."],
+	["Kafes seni korumak için örüldü. Sıcak olanlar yine de sızdı.", "The cage was built to keep you safe. The hot ones got in anyway."],
+	["Kes, atıl, savuştur. Kendi mermileri de onlara döner.", "Slash, dash, parry. Even their own shots turn back on them."],
+	["Dalga dalga gelecekler. Ne kadar yanabilirsin?", "They will come in waves. How long can you burn?"],
+	["Kafes bir ışık daha tutuyormuş: Çekirdek.", "The cage was holding one more light: the Core."],
+	["O hiç soğumaz. Burada ikinize yer yok.", "It never cools. There is no room here for both of you."],
+	["Işığın söndü. Kafes bir an sessiz kaldı.", "Your light went out. For a moment the cage was quiet."],
+	["Ama camda hâlâ bir kıvılcım var.", "But there is still a spark in the glass."],
+	["#. dalga. Kafes hiç bu kadar uzun yanmamıştı.", "Wave #. The cage has never burned this long."],
 	["Açık", "On"],
 	["Kapalı", "Off"],
 	["açık", "on"],

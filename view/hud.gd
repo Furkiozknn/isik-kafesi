@@ -283,7 +283,7 @@ func _build_overlays() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	v.add_child(_spacer(10))
-	var play := _button("Oyna", func() -> void: main.start_game(false, "tek"))
+	var play := _button("Oyna", func() -> void: main.oyna_tek())
 	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(play)
 	var daily := _button("Günlük koşu (bugün herkese aynı)", func() -> void: main.start_game(false, "gunluk"))
@@ -295,6 +295,7 @@ func _build_overlays() -> void:
 	var demo := _button("İzle (kendi kendine oynar)", func() -> void: main.start_game(true))
 	demo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(demo)
+	var hik := _button("Hikâye", func() -> void: main.hikaye())
 	easy_b = _button("Zorluk: Normal", func() -> void:
 		main.toggle_easy()
 		_refresh_sound())
@@ -303,8 +304,12 @@ func _build_overlays() -> void:
 	sound_b = _button("Ses: Açık", func() -> void:
 		main.toggle_sound()
 		_refresh_sound())
-	sound_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(sound_b)
+	var alt := HBoxContainer.new()
+	alt.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt.add_theme_constant_override("separation", 10)
+	alt.add_child(hik)
+	alt.add_child(sound_b)
+	v.add_child(alt)
 	var quit_b := _button("Çıkış", func() -> void: main.get_tree().quit())
 	quit_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	quit_b.visible = not OS.has_feature("web")  # tarayıcıda sekme oyunun içinden kapatılamaz

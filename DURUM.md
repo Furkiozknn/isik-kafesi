@@ -6,6 +6,7 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - Mantık (`logic/`): sim (hareket, atılma, 3'lü kombo, savuşturma, 6 düşman + patron, dalga/bütçe, skor çarpanı, 9 güçlendirme), bot, rekor kaydı. Görünümden bağımsız.
 - Görünüm (`view/`): neon çizim (toplamalı parlama, iz, uyarı çizgileri), efektler (kıvılcım, halka, parçalanma, puan yazısı), arayüz (menü, duraklatma, güç seçimi, bitiş), prosedürel ses ve 2 katmanlı ritimli müzik.
 - Kontroller: klavye+fare ve oyun kolu (InputMap kodda tanımlı). Vuruş duraksaması ve sarsıntı var. Ekran geçişlerinde solma var.
+- Ara sahneler (0.9.0): `view/ara_sahne.gd` (bant, yazı, geçme; bütün Godot oyunlarında aynı dosya) ve `view/sahneler.gd`. Giriş ilk "Oyna"da, ilk Çekirdek ve ilk yenilgi birer kez, 5. dalgadan sonraki her rekorda kısa kapanış. Yalnız tek kişilik koşuda; benzetim sahne sürerken ilerlemez. Girişin üçüncü karesini `Bot` oynar.
 - Kendi kendine oynayan deneme modu: 30 dk oyun süresi, 4 yeniden başlama. Takılma yok, bellek 36.3–36.5 MB.
 
 ## Ölçümler
@@ -108,3 +109,6 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 
 ## v0.8.1 (23.12.2026)
 - İzleme kipinden dokunarak menüye dönülür.
+
+## v0.9.0 (23.12.2026)
+- Kısa ara sahneler: kafesin nasıl kurulduğu, ilk Çekirdek, ilk düşüş ve kafesten çıkış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.

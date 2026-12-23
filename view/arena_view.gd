@@ -18,6 +18,7 @@ var enemy_trails := {}               # düşman id -> son konumlar (hızlı tür
 var border_flash := 0.0
 var border_col := Color.WHITE
 var wave_pulse := 0.0
+var guc := 1.0                        # ara sahnede oyuncunun ışığı (1: tam)
 var _bg_pts := PackedVector2Array()
 var _bg_cols := PackedColorArray()
 
@@ -68,7 +69,7 @@ func _process(dt: float) -> void:
 	time += dt
 	border_flash = maxf(border_flash - dt * 2.5, 0.0)
 	wave_pulse = maxf(wave_pulse - dt * 0.8, 0.0)
-	if main.state == "play" or main.state == "menu":
+	if main.state in ["play", "menu", "sahne"]:
 		trail.push_front(sim.p_pos)
 		if trail.size() > TRAIL_LEN:
 			trail.pop_back()
@@ -271,7 +272,11 @@ func _edge_point(d: float, h: float) -> Vector2:
 func _draw_player() -> void:
 	var p: Vector2 = sim.p_pos
 	var col := P.OYUNCU
-	if sim.invuln > 0.0 and sim.dash_t <= 0.0 and sim.parry_t <= 0.0:
+	if main.state == "sahne":
+		col.a = guc
+		if guc <= 0.01:
+			return
+	elif sim.invuln > 0.0 and sim.dash_t <= 0.0 and sim.parry_t <= 0.0:
 		col.a = 0.35 if fmod(time * 16.0, 2.0) < 1.0 else 1.0
 	# ışık izi: yürürken ince, atılırken kalın ve parlak
 	var fast: bool = sim.p_vel.length() > D.P_SPEED * 1.3

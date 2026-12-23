@@ -18,7 +18,7 @@ const CENTER := Vector2(640.0, 360.0)
 
 var sim
 var bot = null                       # deneme modunda girdi üreten bot
-var state := "menu"                  # menu | play | pause | over
+var state := "menu"                  # menu | play | pause | over | sahne
 var save := {}
 var arena: Node2D
 var fx: Node2D
@@ -80,6 +80,9 @@ func _ready() -> void:
 	ortak.paylas = _paylas_metni
 	ortak.kose = Vector2(1, 1)
 	add_child(ortak)
+	ara = preload("res://view/ara_sahne.gd").new()
+	add_child(ara)
+	sahneler = preload("res://view/sahneler.gd").new(self)
 	audio = Audio.new()
 	add_child(audio)
 	audio.setup(self)
@@ -104,6 +107,8 @@ func _ready() -> void:
 
 var dokun: CanvasLayer             # telefon tuşları
 var ortak: CanvasLayer             # dil, ses seviyesi, paylaşma
+var ara: CanvasLayer               # ara sahne bantları ve yazısı
+var sahneler
 
 
 ## Oyun sonunda paylaşılacak cümle.
@@ -257,6 +262,22 @@ func start_game(demo: bool, m: String = "") -> void:
 		audio.play("wave")
 
 
+## Menüdeki "Oyna": ilk seferde giriş sahnesi, sonra koşu.
+func oyna_tek() -> void:
+	if not no_save and ara.ilk("giris"):
+		sahneler.giris(start_game.bind(false, "tek"))
+	else:
+		start_game(false, "tek")
+
+
+func hikaye() -> void:
+	sahneler.giris(func() -> void:
+		sim = Sim.create()
+		fx.clear()
+		arena.reset()
+		set_state("menu"))
+
+
 func set_state(s: String) -> void:
 	state = s
 	if hud != null:
@@ -305,7 +326,12 @@ func _finish_run() -> void:
 		sira = Save.listeye(save, sim.score, sim.wave, "%02d.%02d" % [gun.day, gun.month], sim.easy)
 		if not no_save:
 			Save.save_data(SAVE_PATH, save)
-	set_state("over")
+	if mode == "tek" and not no_save and ara.ilk("sonme"):
+		sahneler.sonme(set_state.bind("over"))
+	elif mode == "tek" and new_best and sim.wave >= 5 and not dev:
+		sahneler.rekor(set_state.bind("over"))
+	else:
+		set_state("over")
 
 
 func best_score() -> int:
@@ -339,9 +365,13 @@ func _physics_process(delta: float) -> void:
 		return
 	var input: Dictionary = bot.think(sim, D.STEP) if bot != null else _gather_input()
 	sim.step(D.STEP, input)
+	var patron := false
 	for e in sim.events:
 		_on_event(e)
+		patron = patron or (e.type == "boss" and e.kind == "cekirdek")
 	sim.events.clear()
+	if patron and bot == null and mode == "tek" and not no_save and ara.ilk("patron"):
+		sahneler.patron(set_state.bind("play"))
 	if sim.phase == "dead":
 		if bot != null:
 			demo_runs += 1
@@ -361,7 +391,8 @@ func _process(delta: float) -> void:
 	shake = maxf(shake - delta * 30.0, 0.0)
 	var s := shake * shake * 0.08
 	shake_off = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * minf(s, 14.0)
-	arena.position = CENTER + shake_off
+	if state != "sahne":
+		arena.position = CENTER + shake_off
 	_run_script()
 
 
