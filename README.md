@@ -37,6 +37,17 @@ power-up between waves.
 - Sıralı düello: iki kişi sırayla aynı başlangıçla oynar; kazanan ekranı ve rövanş
 - Kodla üretilen ses efektleri ve dövüşte yükselen müzik
 
+## Market
+
+Menüdeki ve oyun sonundaki Market düğmesinden ya da B tuşundan açılır. Gerçek parayla satış yoktur.
+
+- **Kıvılcım**: her öldürme 1, geçilen her dalga 2 kıvılcım verir; Rahat modda yarısı. Duraklatıp menüye dönünce toplanan kıvılcım kalır.
+- **Prizma**: yenilen her patron 1, 5. dalgadan sonra kırılan rekor 1 prizma verir.
+- **Parlaklık**: kazanılan toplam kıvılcımla yükselir; ürünler belli parlaklıkta açılır.
+- Laboratuvar (Odak merceği, Soğutucu, Yedek hücre), cep ışıkları (Işık patlaması F, Yavaş an Q, Güç zarı R, Son kıvılcım; koşu başına birer tane, stok sınırlı), iki yeni güç kartı (Yankı, Diken), ışık ve kafes renkleri.
+- Diken 10. dalgayı, Gümüş kafes 15. dalgayı görmüş olmayı ister.
+- Donanım yalnız Oyna kipinde çalışır; günlük koşuda ve düelloda herkes eşittir. Düelloda ve izlemede kazanç yoktur.
+
 ## Çalıştırma
 
 Godot 4.7 ile projeyi aç ya da:
@@ -58,6 +69,7 @@ Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayl
 
 ## Sürüm
 
+- `v0.10.0`: oyun içi market: kıvılcım ve prizmayla laboratuvar, cep ışıkları (patlama, yavaş an, güç zarı, son kıvılcım), iki yeni güç kartı, ışık ve kafes renkleri; parlaklık, stok ve dalga kilitleriyle. Günlük koşu ve düelloda donanım kapalı.
 - `v0.9.0`: kısa ara sahneler: kafesin nasıl kurulduğu, ilk Çekirdek, ilk düşüş ve kafesten çıkış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.8.1`: izleme kipinden dokunarak menüye dönülür.
 - `v0.8.0`: atılma, darbe, kırılma, dalga ve patron için yeni fütüristik sesler. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.

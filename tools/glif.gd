@@ -4,7 +4,7 @@ extends SceneTree
 func _init() -> void:
 	var f: Font = ThemeDB.fallback_font
 	var texts: Array = []
-	for path in ["res://main.gd", "res://view/hud.gd", "res://logic/data.gd"]:
+	for path in ["res://main.gd", "res://view/hud.gd", "res://logic/data.gd", "res://logic/market.gd", "res://view/market_ekrani.gd", "res://view/ceviri.gd", "res://view/fx.gd"]:
 		var src := FileAccess.get_file_as_string(path)
 		var rx := RegEx.new()
 		rx.compile("\"([^\"\\\\]|\\\\.)*\"")

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Işık Kafesi simülasyonu. Düğümsüz, belirlenimci (tohumlu rng), sabit adımlı.
 ## Görünüm her karede step(dt, girdi) çağırır ve `events` listesini okuyup boşaltır.
-## Girdi sözlüğü: move (Vector2), aim (Vector2, birim), slash/dash/parry (bool, bu karede basıldı).
+## Girdi sözlüğü: move (Vector2), aim (Vector2, birim), slash/dash/parry/patla/yavas (bool, bu karede basıldı).
 
 const D = preload("res://logic/data.gd")
 
@@ -104,14 +104,19 @@ var hot_side := -1                   # 0 üst, 1 sağ, 2 alt, 3 sol; -1 yok
 var hot_t := 0.0                     # yaktığı kalan süre
 var hot_warn := 0.0                  # uyarı süresi
 var last_hurt := ""             # son darbenin kaynağı (oyun sonu ipucu)
+# market donanımı; boşken kurallar aynıdır (günlük koşu, düello, izleme)
+var ek := {}
+var cep := {}                        # koşuda kalan cep ışıkları: kimlik -> 1
+var yavas_t := 0.0
 
 
-static func create(seed_value: int = 0, easy_mode: bool = false):
+static func create(seed_value: int = 0, easy_mode: bool = false, donanim: Dictionary = {}):
 	var s = load("res://logic/sim.gd").new()
 	s.easy = easy_mode
-	if easy_mode:
-		s.max_hp = D.P_HP + D.EASY_HP
-		s.hp = s.max_hp
+	s.ek = donanim
+	s.cep = donanim.get("cep", {}).duplicate()
+	s.max_hp = D.P_HP + (D.EASY_HP if easy_mode else 0) + int(donanim.get("hucre", 0))
+	s.hp = s.max_hp
 	if seed_value != 0:
 		s.rng.seed = seed_value
 	else:
@@ -154,11 +159,11 @@ func slash_arc() -> float:
 
 
 func slash_reach() -> float:
-	return D.SLASH_RANGE + 8.0 * lvl("genis") + (12.0 if slash_power else 0.0)
+	return D.SLASH_RANGE + 8.0 * lvl("genis") + (12.0 if slash_power else 0.0) + D.EK_MENZIL * int(ek.get("menzil", 0))
 
 
 func dash_cooldown() -> float:
-	return D.DASH_COOLDOWN * pow(0.75, lvl("cevik"))
+	return D.DASH_COOLDOWN * pow(0.75, lvl("cevik")) * (1.0 - D.EK_SOGUT * int(ek.get("sogut", 0)))
 
 
 func parry_window() -> float:
@@ -199,8 +204,9 @@ func step(dt: float, input: Dictionary) -> void:
 		return
 	time += dt
 	_cage(dt)
+	_cep(dt, input)
 	_player(dt, input)
-	_enemies(dt)
+	_enemies(dt * _yavaslik())
 	_bullets(dt)
 	_slash_hits()
 	_dash_hits()
@@ -208,6 +214,37 @@ func step(dt: float, input: Dictionary) -> void:
 	_cleanup()
 	_score_tick(dt)
 	_director(dt)
+
+
+## Cep ışıkları: düğmeye basılınca bir kez çalışır. Stoktan düşmeyi olayı gören ana betik yapar.
+func _cep(dt: float, input: Dictionary) -> void:
+	yavas_t = maxf(yavas_t - dt, 0.0)
+	if input.get("patla", false) and cep.erase("patla"):
+		_emit("patla", {"pos": p_pos})
+		_emit("shake", {"amount": 9.0})
+		invuln = maxf(invuln, 0.3)
+		_cevre(D.PATLA_R, D.PATLA_HASAR, 460.0, "patla")
+		_mermi_sil(D.PATLA_R)
+	if input.get("yavas", false) and cep.erase("yavas"):
+		yavas_t = D.YAVAS_SURE
+		_emit("yavas", {"pos": p_pos})
+
+
+func _yavaslik() -> float:
+	return D.YAVAS_ORAN if yavas_t > 0.0 else 1.0
+
+
+## Oyuncunun çevresindeki bütün etkin düşmanlara hasar.
+func _cevre(r: float, hasar: int, itme: float, src: String) -> void:
+	for e: Enemy in enemies.duplicate():
+		if e.active() and circles_overlap(e.pos, e.r, p_pos, r):
+			_damage(e, hasar, (e.pos - p_pos).normalized(), itme, src)
+
+
+func _mermi_sil(r: float) -> void:
+	for b: Bullet in bullets:
+		if b.owner == "enemy" and b.pos.distance_to(p_pos) < r:
+			b.life = 0.0
 
 
 ## Dalganın kafes deseni: patronsuz dalgalarda sırayla, 10. dalgadan sonra ikişer ikişer.
@@ -673,8 +710,9 @@ func _fire(pos: Vector2, vel: Vector2) -> void:
 
 # ---------------------------------------------------------------- mermiler
 
-func _bullets(dt: float) -> void:
+func _bullets(adim: float) -> void:
 	for b: Bullet in bullets:
+		var dt := adim * _yavaslik() if b.owner == "enemy" else adim
 		b.life -= dt
 		# savuşturma: düşman mermisi yansır
 		if b.owner == "enemy" and parry_t > 0.0 and circles_overlap(b.pos, b.r, p_pos, D.PARRY_RADIUS):
@@ -830,6 +868,9 @@ func _parry_success(at: Vector2) -> void:
 	if not _parry_counted:
 		stats.savus_basari += 1           # bir savuşturma basışı bir kez sayılır
 		_parry_counted = true
+		if lvl("yanki") > 0:
+			_emit("yanki", {"pos": p_pos})
+			_cevre(D.KART_R, 1, 200.0, "yanki")
 	parry_cd = minf(parry_cd, 0.15)
 	invuln = maxf(invuln, 0.25)
 	mult = minf(mult + 0.5, D.MULT_MAX)
@@ -884,6 +925,14 @@ func _hurt_player(from: Vector2, src: String) -> bool:
 	_emit("hurt", {"pos": p_pos, "src": src, "hp": hp})
 	_emit("hitstop", {"t": 0.14})
 	_emit("shake", {"amount": 10.0})
+	if hp <= 0 and cep.erase("son"):
+		hp = mini(D.SON_CAN, max_hp)
+		invuln = 2.0
+		_mermi_sil(D.PATLA_R)
+		_emit("son", {"pos": p_pos})
+	if hp > 0 and lvl("diken") > 0:
+		_emit("diken", {"pos": p_pos})
+		_cevre(D.KART_R, 2, 320.0, "diken")
 	if hp <= 0:
 		hp = 0
 		phase = "dead"
@@ -1012,7 +1061,7 @@ func _wave_clear() -> void:
 
 func roll_offer() -> Array:
 	var pool: Array = []
-	for k in D.UPGRADE_ORDER:
+	for k in D.UPGRADE_ORDER + ek.get("kartlar", []):
 		if lvl(k) < int(D.UPGRADES[k].max):
 			pool.append(k)
 	var out: Array = []
@@ -1024,6 +1073,21 @@ func roll_offer() -> Array:
 		if out.size() < 3:
 			out.append(k)
 	return out
+
+
+## Güç zarı: kartları bir kez yeniden çeker (havuz yetiyorsa aynı üçlü gelmez).
+func zar_at() -> bool:
+	if phase != "upgrade" or not cep.erase("zar"):
+		return false
+	var eski := offer.duplicate()
+	eski.sort()
+	for i in 6:
+		offer = roll_offer()
+		var yeni := offer.duplicate()
+		yeni.sort()
+		if yeni != eski:
+			break
+	return true
 
 
 ## Güçlendirme seçimi (0..2) ve sonraki dalga.

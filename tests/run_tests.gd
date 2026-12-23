@@ -5,6 +5,7 @@ const Sim = preload("res://logic/sim.gd")
 const D = preload("res://logic/data.gd")
 const Bot = preload("res://logic/bot.gd")
 const Save = preload("res://logic/save.gd")
+const Market = preload("res://logic/market.gd")
 
 var passed := 0
 var failed := 0
@@ -22,7 +23,7 @@ func ok(cond: bool, what: String) -> void:
 func _init() -> void:
 	var tests := ["test_geometri", "test_hareket", "test_atilma", "test_kesik", "test_kombo", "test_kalkan", "test_hasar",
 		"test_savus_mermi", "test_savus_mizrak", "test_bolunen", "test_dusman_davranis", "test_dalga", "test_dogus_yonu",
-		"test_skor", "test_guclendirme", "test_merhamet", "test_savus_sayim", "test_rekor", "test_bot_uzun", "test_derleme", "test_koc", "test_carpma", "test_kafes"]
+		"test_skor", "test_guclendirme", "test_merhamet", "test_savus_sayim", "test_rekor", "test_bot_uzun", "test_derleme", "test_koc", "test_carpma", "test_kafes", "test_market", "test_market_donanim", "test_market_cep", "test_market_ceviri"]
 	for t in tests:
 		var before := failed
 		var t0 := Time.get_ticks_msec()
@@ -602,8 +603,166 @@ func test_kafes() -> bool:
 	return true
 
 
+## Market kurallari: seviye, stok, dalga kosulu, para; eski ve bozuk kayit.
+func test_market() -> bool:
+	var d := Save.load_data("user://olmayan_dosya.json")
+	ok(d.kivilcim == 0 and Market.seviye(d) == 1, "bos kayitla seviye 1")
+	ok(not Market.al(d, "menzil"), "parasiz alinmaz")
+	Market.kazan(d, {"k": 100, "p": 0})
+	ok(Market.seviye(d) == 2 and Market.esik(3) == 120, "seviye toplam kazanctan")
+	ok(Market.al(d, "menzil") and d.kivilcim == 40 and Market.seviye(d) == 2, "alinca para duser, seviye dusmez")
+	var s := Market.durum(d, "menzil")
+	ok(s.kilit and s.gerek == 3 and not s.alinir, "ikinci kademe seviye ister")
+	ok(Market.al(d, "patla") and Market.sahip(d, "patla") == 1, "stok alindi")
+	Market.kazan(d, {"k": 5000, "p": 20})
+	ok(Market.al(d, "patla") and Market.al(d, "patla") and not Market.al(d, "patla") and Market.sahip(d, "patla") == 3, "stok ucte durur")
+	ok(Market.durum(d, "gumus").kosul == 15 and not Market.al(d, "gumus"), "gumus kafes 15. dalgayi ister")
+	d.best_wave = 15
+	ok(Market.al(d, "gumus") and Market.renk(d, "kafes", Color.BLACK) == Color("#c3cbe8"), "kosul saglaninca alinir ve takilir")
+	ok(Market.tak(d, "gumus") and Market.renk(d, "kafes", Color.BLACK) == Color.BLACK, "ikinci dokunus cikarir")
+	ok(not Market.tak(d, "menzil"), "donanim takilmaz")
+	var path := "user://test_market.json"
+	d.sound = false
+	Save.save_data(path, d)
+	var g := Save.load_data(path)
+	ok(g.kivilcim == d.kivilcim and Market.sahip(g, "patla") == 3 and Market.sahip(g, "gumus") == 1 and g.prizma == d.prizma, "kayit geri okundu")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string('{"best": 900, "best_wave": 11, "runs": 6}')
+	f.close()
+	g = Save.load_data(path)
+	ok(g.best == 900 and g.kivilcim == 150 and g.prizma == 2, "eski kayit bir kez birikim alir")
+	Save.save_data(path, g)
+	ok(Save.load_data(path).kivilcim == 150, "ikinci yuklemede tekrar verilmez")
+	f = FileAccess.open(path, FileAccess.WRITE)
+	f.store_string('{"kivilcim": "cok", "market": {"al": {"patla": 99, "yok": 3, "hucre": "x"}, "tak": {"isik": "menzil", "kafes": "gumus"}, "kapali": 4}}')
+	f.close()
+	g = Save.load_data(path)
+	ok(g.kivilcim == 0 and Market.sahip(g, "patla") == 3 and Market.sahip(g, "hucre") == 0 and g.market.tak.is_empty(), "bozuk market kaydi temizlenir")
+	ok(Save.load_data("user://olmayan_dosya.json").market.al.is_empty(), "varsayilan market kirlenmez")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return true
+
+
+## Donanim: bos `ek` ile kosu ayni; kalici urunler yalniz kendi degerini degistirir.
+func test_market_donanim() -> bool:
+	var a = Sim.create(77)
+	var b = Sim.create(77, false, {})
+	steps(a, 400)
+	steps(b, 400)
+	ok(a.enemies.size() == b.enemies.size() and a.p_pos == b.p_pos and a.hp == b.hp, "donanimsiz kosu ayni")
+	var d := Save.load_data("user://olmayan_dosya.json")
+	d.best_wave = 20
+	Market.kazan(d, {"k": 9000, "p": 40})
+	for u in Market.URUNLER:
+		while Market.al(d, u.id):
+			pass
+	var ek := Market.ek(d)
+	ok(ek.menzil == 3 and ek.sogut == 3 and ek.hucre == 2 and ek.cep.size() == 4 and ek.kartlar.size() == 2, "dolu donanim")
+	var s = Sim.create(5, false, ek)
+	ok(s.max_hp == D.P_HP + 2 and s.hp == s.max_hp and near(s.slash_reach(), 76.0), "can ve menzil")
+	ok(near(s.dash_cooldown(), D.DASH_COOLDOWN * 0.79), "atilma beklemesi")
+	ok(Sim.create(5, true, ek).max_hp == D.P_HP + D.EASY_HP + 2, "rahat modla toplanir")
+	var gorulen := {}
+	for i in 60:
+		for k in s.roll_offer():
+			gorulen[k] = true
+	ok(gorulen.has("yanki") and gorulen.has("diken"), "yeni kartlar havuzda")
+	gorulen.clear()
+	for i in 60:
+		for k in a.roll_offer():
+			gorulen[k] = true
+	ok(not gorulen.has("yanki") and not gorulen.has("diken"), "alinmadan havuza girmez")
+	Market.ac_kapa(d, "patla")
+	ok(not Market.ek(d).cep.has("patla"), "kapatilan stok kosuya gitmez")
+	a.kills = 41
+	a.wave = 6
+	a.stats.olum = {"avci": 40, "cekirdek": 1}
+	ok(Market.odul(a, true) == {"k": 51, "p": 2} and Market.odul(a, false).p == 1, "kazanc")
+	a.easy = true
+	ok(Market.odul(a, false).k == 26, "rahat modda yarisi")
+	return true
+
+
+## Cep isiklari ve iki yeni kart: birer kez calisir, stok olayla duser.
+func test_market_cep() -> bool:
+	var s = empty_sim()
+	s.cep = {"patla": 1, "yavas": 1, "son": 1, "zar": 1}
+	var e = s.spawn_enemy("bolunen", Vector2(60, 0), false)
+	e.hp = 2
+	var uzak = s.spawn_enemy("avci", Vector2(300, 300), false)
+	s._fire(Vector2(100, 0), Vector2(-10, 0))
+	s.step(D.STEP, {"move": Vector2.ZERO, "aim": Vector2.RIGHT, "patla": true})
+	ok(has_event(s, "patla") and s.kills == 1 and uzak.hp == uzak.max_hp, "patlama yakindakini oldurur, uzagi degil")
+	ok(s.bullets.is_empty(), "yakindaki mermi silindi")
+	s.events.clear()
+	s.step(D.STEP, {"move": Vector2.ZERO, "aim": Vector2.RIGHT, "patla": true})
+	ok(not has_event(s, "patla"), "patlama kosuda bir kez")
+	s.enemies.clear()
+	s._fire(Vector2(-300, 200), Vector2(100, 0))
+	s.step(D.STEP, {"move": Vector2.ZERO, "aim": Vector2.RIGHT, "yavas": true})
+	var x0: float = s.bullets[0].pos.x
+	steps(s, 60)
+	ok(near(s.bullets[0].pos.x - x0, 35.0, 1.0), "yavas anda mermi ucte bir hizda")
+	steps(s, 200)
+	ok(s.yavas_t == 0.0 and not s.cep.has("yavas"), "yavaslik biter")
+	s.hp = 1
+	s.invuln = 0.0
+	s.events.clear()
+	s._hurt_player(Vector2(20, 0), "test")
+	ok(s.hp == 2 and s.phase == "fight" and has_event(s, "son") and not has_event(s, "gameover"), "son kivilcim geri getirir")
+	s.hp = 1
+	s.invuln = 0.0
+	s._hurt_player(Vector2(20, 0), "test")
+	ok(s.phase == "dead" and s.hp == 0, "ikinci kez olur")
+	var z = Sim.create(9)
+	z.cep = {"zar": 1}
+	z.phase = "upgrade"
+	z.offer = z.roll_offer()
+	var once: Array = z.offer.duplicate()
+	once.sort()
+	ok(z.zar_at(), "zar atildi")
+	var sonra: Array = z.offer.duplicate()
+	sonra.sort()
+	ok(sonra != once and sonra.size() == 3 and not z.zar_at(), "kartlar degisti, ikinci zar yok")
+	var y = empty_sim()
+	y.upgrades = {"yanki": 1, "diken": 1}
+	var k1 = y.spawn_enemy("avci", Vector2(80, 0), false)
+	k1.hp = 9
+	y._parry_counted = false
+	y._parry_success(Vector2.ZERO)
+	ok(k1.hp == 8, "yanki 1 hasar")
+	y.invuln = 0.0
+	y._hurt_player(Vector2(20, 0), "test")
+	ok(k1.hp == 6 and y.hp == D.P_HP - 1, "diken 2 hasar")
+	return true
+
+
+## Market metinlerinin hepsinin Ingilizcesi var.
+func test_market_ceviri() -> bool:
+	var dil = load("res://view/dil.gd").new()
+	var tablo = load("res://view/ceviri.gd")
+	dil.kur(tablo.TABLO, tablo.DOKUNMA)
+	dil.sec(true, false)
+	var metin := ["Market: 120 kıvılcım", "+64 kıvılcım  ·  +1 prizma", "Parlaklık 3 gerekir, seninki 2", "Eksik: 40 kıvılcım + 1 prizma", "10. dalgaya ulaşman gerekir", "Kademe 1/3",
+		"Stok 0/2", "sonrakine 40", "150 kıvılcım + 2 prizma", "4 prizma", "Sıradaki koşuda: açık", "Güç zarı: kartları yeniden çek (R)", "Yavaş an (Q)"]
+	for g in Market.GRUPLAR:
+		metin.append_array([g.ad] + ([g["not"]] if g["not"] != "" else []))
+	for u in Market.URUNLER:
+		metin.append_array([u.ad, u.acik])
+	for k in D.EK_KARTLAR:
+		metin.append_array([D.UPGRADES[k].name, D.UPGRADES[k].desc])
+	var rx := RegEx.create_from_string("[çğıöşüÇĞİÖŞÜ]|kıv|priz")
+	for m in metin:
+		var c: String = dil.cevir(m)
+		ok(c != m and rx.search(c) == null, "ceviri: %s -> %s" % [m, c])
+	ok(dil.cevir("120 kıvılcım + 1 prizma") == "120 sparks + 1 prism" and dil.cevir("Yakıcı İz +") == "Burning Trail +", "tekil ve arti")
+	dil.sec(false, false)
+	ok(dil.cevir("Yavaş an (Q)") == "Yavaş an (Q)", "Turkce ayni kalir")
+	return true
+
+
 func test_derleme() -> bool:
-	for p in ["res://main.gd", "res://view/arena_view.gd", "res://view/fx.gd", "res://view/hud.gd", "res://view/audio.gd"]:
+	for p in ["res://main.gd", "res://view/arena_view.gd", "res://view/fx.gd", "res://view/hud.gd", "res://view/audio.gd", "res://view/market_ekrani.gd"]:
 		if not FileAccess.file_exists(p):
 			continue
 		var sc = load(p)

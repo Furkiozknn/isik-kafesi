@@ -112,3 +112,16 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 
 ## v0.9.0 (23.12.2026)
 - Kısa ara sahneler: kafesin nasıl kurulduğu, ilk Çekirdek, ilk düşüş ve kafesten çıkış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
+
+## Market
+- Kurallar ve ekran `market.js` (yedi web oyununda aynı dosya, asıl testi `yaris/test/market.test.mjs`). Ürünler ve cüzdan oyunun kendi kodunda, `market` başlığı altında.
+- Kurallar `logic/market.gd` (düğümsüz), ekran `view/market_ekrani.gd` (HUD katmanında, `state == "market"`). Ürün eklemek için `URUNLER` satırı ve `_ikon_ciz` simgesi yeter.
+- Kayıt: `kivilcim`, `toplam` (seviye buradan), `prizma`, `market` {al, tak, kapali}. Eski kayıt koşu sayısı ve en iyi dalgaya göre bir kez birikim alır.
+- Donanım `Sim.create` üçüncü değeri `ek` ile gider; boşken koşu eskisiyle birebir aynıdır (testli). Stoktan düşme `patla`, `yavas`, `son` olaylarında ana betikte olur.
+- Yankı ve Diken `D.EK_KARTLAR`; alınmadan havuza girmez. Renkler toplamalı çizimde açılır, bu yüzden tabloda koyu tutuldu.
+- Denge (`tools/olcum.gd --donanim=1`, 8 koşu, ortalama ölüm dalgası): zayıf bot 9 → 14, orta bot 17 → 34. Bot cep ışığı kullanmaz.
+- Testler: 242 geçti, 0 kaldı. Web'de 844x390 dokunuşla satın alma, kaydırma ve cep ışıkları denendi.
+- Gerçek tablette denenmedi, sesler kulakla dinlenmedi, oyun kolu düğmeleri (çubuk basma) denenmedi.
+
+## v0.10.0 (23.12.2026)
+- Oyun içi market: kıvılcım ve prizmayla laboratuvar, cep ışıkları (patlama, yavaş an, güç zarı, son kıvılcım), iki yeni güç kartı, ışık ve kafes renkleri; parlaklık, stok ve dalga kilitleriyle. Günlük koşu ve düelloda donanım kapalı.

@@ -1,7 +1,9 @@
 extends RefCounted
 ## En yüksek skor ve ayar kaydı (user:// altında tek JSON). Bozuk ya da eksik dosyada varsayılan döner.
 
-const DEFAULT := {"best": 0, "best_wave": 0, "runs": 0, "sound": true, "best_rahat": 0, "easy": false, "gunluk_tarih": "", "gunluk_best": 0, "liste": [], "liste_rahat": []}
+const DEFAULT := {"best": 0, "best_wave": 0, "runs": 0, "sound": true, "best_rahat": 0, "easy": false, "gunluk_tarih": "", "gunluk_best": 0, "liste": [], "liste_rahat": [],
+	"kivilcim": 0, "toplam": 0, "prizma": 0, "market": {"al": {}, "tak": {}, "kapali": {}}}
+const Market = preload("res://logic/market.gd")
 const LISTE_BOY := 5
 
 
@@ -28,6 +30,12 @@ static func load_data(path: String) -> Dictionary:
 	out.gunluk_best = maxi(int(d.get("gunluk_best", 0)), 0)
 	out.liste = _liste_oku(d.get("liste"))
 	out.liste_rahat = _liste_oku(d.get("liste_rahat"))
+	for a in ["kivilcim", "toplam", "prizma"]:
+		var v = d.get(a, 0)
+		out[a] = maxi(int(v), 0) if v is float or v is int else 0
+	out.market = Market.kayit(d.get("market"))
+	if not d.has("market"):
+		Market.eski_kayit(out)
 	return out
 
 

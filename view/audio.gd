@@ -121,6 +121,16 @@ func on_event(e: Dictionary) -> void:
 			play("over", -2.0)
 		"heal":
 			play("upgrade", -6.0)
+		"patla":
+			play("slam_hot", 0.0, 0.8)
+			play("kirilma", -3.0, 0.8)
+		"yavas":
+			play("charge", -4.0, 0.6)
+		"son":
+			play("parry", 0.0, 0.7)
+			play("upgrade", -3.0)
+		"diken":
+			play("guard_break", -6.0)
 
 
 # ------------------------------------------------------------------ üretim (saf)

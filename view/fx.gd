@@ -8,6 +8,7 @@ const P = preload("res://view/palet.gd")
 const MAX_SPARKS := 400
 
 var _k: Kayit
+var isik := P.OYUNCU         # oyuncunun rengi (market)
 var sparks: Array = []       # [pos, vel, life, max, col, len]
 var rings: Array = []        # [pos, r0, r1, life, max, col, w]
 var arcs: Array = []         # [pos, angle, arc, reach, life, max, power]
@@ -97,7 +98,7 @@ func on_event(e: Dictionary) -> void:
 			burst(e.pos, P.HASAR, 24, 360.0)
 			ring(e.pos, 10.0, 90.0, Color(P.HASAR, 0.9), 0.4, 3.0)
 		"dash":
-			ring(e.pos, 4.0, 22.0, Color(P.OYUNCU, 0.6), 0.2, 2.0)
+			ring(e.pos, 4.0, 22.0, Color(isik, 0.6), 0.2, 2.0)
 		"spawn":
 			if not e.warn:
 				ring(e.pos, 2.0, e.r * 2.0, Color(P.dusman(e.kind), 0.7), 0.2, 1.5)
@@ -110,6 +111,20 @@ func on_event(e: Dictionary) -> void:
 		"heal":
 			ring(e.pos, 30.0, 6.0, P.OYUNCU, 0.5, 2.5)
 			text(e.pos + Vector2(0, -24), "+1 CAN", P.OYUNCU, 14)
+		"patla":
+			ring(e.pos, 12.0, D.PATLA_R, P.OYUNCU_CEKIRDEK, 0.4, 5.0)
+			ring(e.pos, 6.0, D.PATLA_R * 0.7, isik, 0.5, 3.0)
+			burst(e.pos, isik, 60, 760.0, Vector2.ZERO, PI, 16.0)
+			text(e.pos + Vector2(0, -30), "PATLAMA", P.OYUNCU_CEKIRDEK, 18)
+		"yavas":
+			ring(e.pos, D.HALF, 46.0, P.AYNA, 0.5, 3.0)
+			text(e.pos + Vector2(0, -56), "YAVAŞ AN", P.AYNA, 18)
+		"son":
+			ring(e.pos, 160.0, 10.0, P.ALTIN, 0.6, 4.0)
+			burst(e.pos, P.ALTIN, 40, 420.0)
+			text(e.pos + Vector2(0, -30), "SON KIVILCIM", P.ALTIN, 18)
+		"yanki", "diken":
+			ring(e.pos, 10.0, D.KART_R, P.SAVUSTURMA if e.type == "yanki" else isik, 0.3, 3.0)
 
 
 func _process(dt: float) -> void:

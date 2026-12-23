@@ -1,6 +1,7 @@
 extends SceneTree
 ## Bot ayarlarıyla penceresiz koşular: dalga, süre, alınan hasar ve kaynakları.
 ##   godot --headless --path . --script res://tools/olcum.gd -- --kosu=5 --ayar=iyi
+##   --donanim=1: marketin kalıcı ürünleri tam alınmış (cep ışıklarını bot kullanmaz, Son kıvılcım hariç)
 const Sim = preload("res://logic/sim.gd")
 const D = preload("res://logic/data.gd")
 const Bot = preload("res://logic/bot.gd")
@@ -18,13 +19,14 @@ func _init() -> void:
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	var n := int(args.get("kosu", "5"))
+	var ek := {"menzil": 3, "sogut": 3, "hucre": 2, "kartlar": ["yanki", "diken"], "cep": {"son": 1}} if args.has("donanim") else {}
 	var names: Array = [args.ayar] if args.has("ayar") else AYAR.keys()
 	for nm in names:
 		var waves := []
 		var times := []
 		var src := {}
 		for i in n:
-			var s = Sim.create(1000 + i)
+			var s = Sim.create(1000 + i, false, ek)
 			var bot = Bot.new(AYAR[nm], 2000 + i)
 			while s.phase != "dead" and s.time < 1200.0:
 				if s.phase == "upgrade":

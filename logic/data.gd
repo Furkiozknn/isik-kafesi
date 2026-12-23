@@ -81,6 +81,8 @@ const UPGRADES := {
 	"hiz": {"name": "Hafif Adım", "desc": "Hareket hızı +%12", "max": 2},
 	"iz": {"name": "Yakıcı İz", "desc": "Atılma, içinden geçtiği düşmanlara vurur", "max": 1},
 	"sifa": {"name": "Toplayıcı", "desc": "Her 3 dalgada 1 can", "max": 1},
+	"yanki": {"name": "Yankı", "desc": "Savuşturma çevreye 1 hasar verir", "max": 1},
+	"diken": {"name": "Diken", "desc": "Can yitirince yakındakileri 2 hasarla savurur", "max": 1},
 }
 ## Bütün güçler dolunca (ya da havuz 3'ten azsa) çıkan tekrarlanabilir kartlar.
 const REPEATABLE := {
@@ -90,3 +92,14 @@ const REPEATABLE := {
 const EASY_HP := 3                    # Rahat modda ek can
 const EASY_SCORE := 0.5               # Rahat modda puan çarpanı
 const UPGRADE_ORDER := ["keskin", "genis", "cevik", "can", "yansit", "dalga", "hiz", "iz", "sifa"]
+const EK_KARTLAR := ["yanki", "diken"]        # yalnız marketten alınınca havuza girer
+
+# ---- market donanımı (yalnız tek kişilik koşu)
+const EK_MENZIL := 4.0                # kademe başına kesik menzili
+const EK_SOGUT := 0.07                # kademe başına atılma beklemesi kısalması
+const PATLA_R := 190.0
+const PATLA_HASAR := 2
+const YAVAS_SURE := 4.0
+const YAVAS_ORAN := 0.35
+const SON_CAN := 2
+const KART_R := 120.0                 # Yankı ve Diken menzili

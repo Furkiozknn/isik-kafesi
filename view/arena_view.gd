@@ -18,6 +18,8 @@ var enemy_trails := {}               # düşman id -> son konumlar (hızlı tür
 var border_flash := 0.0
 var border_col := Color.WHITE
 var wave_pulse := 0.0
+var isik := P.OYUNCU                  # marketten alınan ışık ve kafes rengi
+var kafes := P.KAFES
 var guc := 1.0                        # ara sahnede oyuncunun ışığı (1: tam)
 var _bg_pts := PackedVector2Array()
 var _bg_cols := PackedColorArray()
@@ -201,15 +203,15 @@ func _draw_grid() -> void:
 				continue
 			var k3 := clampf(1.0 - p.distance_to(near) / 120.0, 0.0, 1.0)
 			if k3 > 0.0:
-				_k.draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color(P.KAFES, 0.55 * k3))
+				_k.draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color(kafes, 0.55 * k3))
 
 
 ## Kafes deseni: direkler, ayna duvarların çift çizgisi, kızgın duvar ve uyarısı.
 func _draw_cage() -> void:
 	var h := D.HALF
 	for q in sim.pillars:
-		_k.draw_circle(q, D.PILLAR_R * 1.7, Color(P.KAFES, 0.07 + 0.08 * wave_pulse))
-		solid(poly(q, D.PILLAR_R, 6, time * 0.5), P.KAFES, 2.4, 0.2)
+		_k.draw_circle(q, D.PILLAR_R * 1.7, Color(kafes, 0.07 + 0.08 * wave_pulse))
+		solid(poly(q, D.PILLAR_R, 6, time * 0.5), kafes, 2.4, 0.2)
 		glow_line(poly(q, D.PILLAR_R * 0.5, 6, -time * 0.8), Color(P.OYUNCU_CEKIRDEK, 0.5), 1.2, true)
 	if "ayna" in sim.cage:
 		var m := h - 7.0
@@ -242,7 +244,7 @@ func _draw_cage() -> void:
 
 func _draw_border() -> void:
 	var h := D.HALF
-	var base := P.KAFES.lerp(border_col, border_flash)
+	var base := kafes.lerp(border_col, border_flash)
 	base.a = 0.9
 	var pts := PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)])
 	glow_line(pts, base, 2.0 + border_flash * 2.0, true)
@@ -271,7 +273,7 @@ func _edge_point(d: float, h: float) -> Vector2:
 
 func _draw_player() -> void:
 	var p: Vector2 = sim.p_pos
-	var col := P.OYUNCU
+	var col := isik
 	if main.state == "sahne":
 		col.a = guc
 		if guc <= 0.01:
@@ -280,19 +282,21 @@ func _draw_player() -> void:
 		col.a = 0.35 if fmod(time * 16.0, 2.0) < 1.0 else 1.0
 	# ışık izi: yürürken ince, atılırken kalın ve parlak
 	var fast: bool = sim.p_vel.length() > D.P_SPEED * 1.3
-	light_trail(trail, P.OYUNCU, 5.0 if fast else 2.0, 0.85 if fast else 0.35)
+	light_trail(trail, isik, 5.0 if fast else 2.0, 0.85 if fast else 0.35)
 	var a: float = sim.aim.angle()
-	_k.draw_circle(p, D.P_RADIUS + 1.0, Color(P.OYUNCU, 0.10 * col.a))
+	_k.draw_circle(p, D.P_RADIUS + 1.0, Color(isik, 0.10 * col.a))
 	glow_circle(p, D.P_RADIUS + 2.0, col, 2.0)
 	var chev := shape(p, [Vector2(10, 0), Vector2(-5, -7), Vector2(-1, 0), Vector2(-5, 7)], a, 1.0)
 	glow_line(chev, Color(P.OYUNCU_CEKIRDEK, col.a), 1.6, true)
-	_k.draw_line(p + Vector2.from_angle(a) * 20.0, p + Vector2.from_angle(a) * 34.0, Color(P.OYUNCU, 0.35), 1.5)
+	_k.draw_line(p + Vector2.from_angle(a) * 20.0, p + Vector2.from_angle(a) * 34.0, Color(isik, 0.35), 1.5)
+	if sim.yavas_t > 0.0:                 # Yavaş an: kalan süre halkası
+		_k.draw_arc(p, 46.0, -PI * 0.5, -PI * 0.5 + TAU * sim.yavas_t / D.YAVAS_SURE, 40, Color(P.AYNA, 0.75), 3.0)
 	if sim.parry_t > 0.0:
 		var k2: float = sim.parry_t / sim.parry_window()
 		glow_circle(p, D.PARRY_RADIUS * (1.15 - 0.15 * k2), Color(P.SAVUSTURMA, 0.5 + 0.5 * k2), 2.5)
 	if sim.dash_cd > 0.0:
 		var f: float = 1.0 - sim.dash_cd / sim.dash_cooldown()
-		_k.draw_arc(p, D.P_RADIUS + 7.0, PI * 0.25, PI * 0.25 + PI * 0.5 * f, 12, Color(P.OYUNCU, 0.45), 2.0)
+		_k.draw_arc(p, D.P_RADIUS + 7.0, PI * 0.25, PI * 0.25 + PI * 0.5 * f, 12, Color(isik, 0.45), 2.0)
 	if sim.parry_cd > 0.0:
 		var g: float = 1.0 - sim.parry_cd / D.PARRY_COOLDOWN
 		_k.draw_arc(p, D.P_RADIUS + 7.0, -PI * 0.75, -PI * 0.75 + PI * 0.5 * g, 12, Color(P.SAVUSTURMA, 0.45), 2.0)

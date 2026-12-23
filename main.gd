@@ -8,17 +8,21 @@ const Sim = preload("res://logic/sim.gd")
 const D = preload("res://logic/data.gd")
 const Bot = preload("res://logic/bot.gd")
 const Save = preload("res://logic/save.gd")
+const Market = preload("res://logic/market.gd")
 const ArenaView = preload("res://view/arena_view.gd")
 const Fx = preload("res://view/fx.gd")
 const Hud = preload("res://view/hud.gd")
 const Audio = preload("res://view/audio.gd")
+const P = preload("res://view/palet.gd")
 
 const SAVE_PATH := "user://isik_kafesi.json"
 const CENTER := Vector2(640.0, 360.0)
 
 var sim
 var bot = null                       # deneme modunda girdi üreten bot
-var state := "menu"                  # menu | play | pause | over | sahne
+var state := "menu"                  # menu | play | pause | over | sahne | market
+var market_donus := "menu"           # market kapanınca dönülecek ekran
+var odul := {}                       # son koşunun kazancı: {k, p}
 var save := {}
 var arena: Node2D
 var fx: Node2D
@@ -37,7 +41,7 @@ var daily_date := ""
 var new_daily := false
 var demo_runs := 0
 var demo_best := 0
-var _pressed := {"slash": false, "dash": false, "parry": false}
+var _pressed := {"slash": false, "dash": false, "parry": false, "patla": false, "yavas": false}
 var _mouse_t := 99.0
 var _last_mouse := Vector2.ZERO
 var _script: Array = []
@@ -53,7 +57,7 @@ func _ready() -> void:
 	dev = args.has("script") or args.has("fps") or args.has("bot")
 	no_save = dev or args.has("nosave")
 	_setup_input()
-	save = Save.load_data(SAVE_PATH) if not no_save else Save.DEFAULT.duplicate()
+	save = Save.load_data(SAVE_PATH) if not no_save else Save.DEFAULT.duplicate(true)
 	sim = Sim.create()
 	arena = ArenaView.new()
 	arena.position = CENTER
@@ -86,6 +90,7 @@ func _ready() -> void:
 	audio = Audio.new()
 	add_child(audio)
 	audio.setup(self)
+	renkler()
 	_t0 = Time.get_ticks_msec()
 	if args.has("script"):
 		var acc := 0.0
@@ -121,7 +126,16 @@ func _paylas_metni() -> String:
 func _dokun_duzen() -> Array:
 	if state != "play" or bot != null or sim.phase == "upgrade":
 		return []
-	return [{"ad": "Vur", "tus": KEY_J}, {"ad": "Atıl", "tus": KEY_SPACE}, {"ad": "Savuştur", "tus": KEY_K}]
+	var d := [{"ad": "Vur", "tus": KEY_J}, {"ad": "Atıl", "tus": KEY_SPACE}, {"ad": "Savuştur", "tus": KEY_K}]
+	var yerler: Array = dokun.YERLER.slice(0, 3)       # cep ışıklarının yeri biri kullanılınca da değişmez
+	if sim.cep.has("patla"):
+		d.append({"ad": "Patla", "tus": KEY_F})
+		yerler.append(dokun.YERLER[3])
+	if sim.cep.has("yavas"):
+		d.append({"ad": "Yavaş", "tus": KEY_Q})
+		yerler.append(Vector2(-1030, -320))            # sol panelin boş yeri: arenayı örtmez
+	dokun.yerler = yerler
+	return d
 
 
 ## Dokunmatikte nişan: en yakın düşman (yoksa hareket yönü).
@@ -140,6 +154,7 @@ func _setup_input() -> void:
 	var map := {
 		"sol": [KEY_A, KEY_LEFT], "sag": [KEY_D, KEY_RIGHT], "yukari": [KEY_W, KEY_UP], "asagi": [KEY_S, KEY_DOWN],
 		"vur": [KEY_J, KEY_Z], "atil": [KEY_SPACE, KEY_SHIFT, KEY_L], "savus": [KEY_K, KEY_X, KEY_E], "durdur": [KEY_ESCAPE, KEY_P],
+		"patla": [KEY_F], "yavas": [KEY_Q],
 	}
 	for act in map:
 		if not InputMap.has_action(act):
@@ -160,7 +175,8 @@ func _setup_input() -> void:
 		jd.button_index = dpad[act]
 		InputMap.action_add_event(act, jd)
 	var buttons := {"vur": [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER], "atil": [JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER],
-		"savus": [JOY_BUTTON_B, JOY_BUTTON_Y], "durdur": [JOY_BUTTON_START]}
+		"savus": [JOY_BUTTON_B, JOY_BUTTON_Y], "durdur": [JOY_BUTTON_START],
+		"patla": [JOY_BUTTON_RIGHT_STICK], "yavas": [JOY_BUTTON_LEFT_STICK]}
 	for act in buttons:
 		for b in buttons[act]:
 			var jb := InputEventJoypadButton.new()
@@ -185,6 +201,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_pressed.dash = true
 		if ev.is_action_pressed("savus"):
 			_pressed.parry = true
+		if ev.is_action_pressed("patla"):
+			_pressed.patla = true
+		if ev.is_action_pressed("yavas"):
+			_pressed.yavas = true
 	if ev.is_action_pressed("durdur"):
 		match state:
 			"play":
@@ -196,6 +216,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 				set_state("play")
 			"over":
 				set_state("menu")
+			"market":
+				market_kapat()
 		get_viewport().set_input_as_handled()
 		return
 	if state == "play" and bot != null and (ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventScreenTouch) and ev.is_pressed() and not dev:
@@ -205,6 +227,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 		for i in 3:
 			if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_1 + i:
 				pick_upgrade(i)
+		if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_R:
+			zar_at()
+	if state in ["menu", "over"] and ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_B:
+		market_ac()
+		return
 	if state == "over" and ev is InputEventKey and ev.pressed and ev.physical_keycode in [KEY_R, KEY_ENTER]:
 		duel_next()
 
@@ -223,8 +250,9 @@ func _gather_input() -> Dictionary:
 	elif mv.length() > 0.2:
 		aim_v = mv                 # yalnız klavye: hareket yönüne vurur
 	var tut: bool = dokun.aktif and Input.is_physical_key_pressed(KEY_J)     # parmak Vur düğmesinde: art arda vurur, hızı aynı
-	var out := {"move": mv, "aim": aim_v, "slash": _pressed.slash or tut, "dash": _pressed.dash, "parry": _pressed.parry}
-	_pressed = {"slash": false, "dash": false, "parry": false}
+	var out := {"move": mv, "aim": aim_v, "slash": _pressed.slash or tut, "dash": _pressed.dash, "parry": _pressed.parry, "patla": _pressed.patla, "yavas": _pressed.yavas}
+	for a in _pressed:
+		_pressed[a] = false
 	return out
 
 
@@ -249,7 +277,10 @@ func start_game(demo: bool, m: String = "") -> void:
 			duel.easy = easy
 		tohum = duel.seed
 		easy = duel.easy
-	sim = Sim.create(tohum, easy)
+	var ek := Market.ek(save) if mode == "tek" and not demo else {}      # günlük koşu ve düello eşit kalır
+	sim = Sim.create(tohum, easy, ek)
+	for a in _pressed:
+		_pressed[a] = false
 	bot = Bot.new({}, tohum if tohum != 0 else randi()) if demo else null
 	hitstop = 0.0
 	new_best = false
@@ -293,6 +324,53 @@ func pick_upgrade(i: int) -> void:
 		hud.state_changed(state)
 
 
+## Güç zarı: üç kartı bir kez yeniden çeker.
+func zar_at() -> void:
+	if bot == null and sim.zar_at():
+		Market.kullan(save, "zar")
+		kaydet()
+		if audio != null:
+			audio.play("whiff")
+		hud.state_changed(state)
+
+
+# ------------------------------------------------------------------ market
+
+func market_ac() -> void:
+	market_donus = state
+	set_state("market")
+
+
+func market_kapat() -> void:
+	set_state(market_donus)
+
+
+func kaydet() -> void:
+	if not no_save:
+		Save.save_data(SAVE_PATH, save)
+
+
+## Marketten alınan ışık ve kafes rengini görünüme verir.
+func renkler() -> void:
+	arena.isik = Market.renk(save, "isik", P.OYUNCU)
+	arena.kafes = Market.renk(save, "kafes", P.KAFES)
+	fx.isik = arena.isik
+
+
+## Koşunun kazancını cüzdana ekler. Düello ve izlemede kazanç yoktur.
+func _kazanc(rekor: bool) -> void:
+	odul = Market.odul(sim, rekor) if bot == null and mode != "duello" else {}
+	if not odul.is_empty():
+		Market.kazan(save, odul)
+
+
+## Duraklatmadan menüye: koşu yarım kalır ama toplanan kıvılcım kalır.
+func birak() -> void:
+	_kazanc(false)
+	kaydet()
+	set_state("menu")
+
+
 ## Sıralı düello: 1. oyuncu ölünce sıra 2.'ye geçer, ikisi bitince sonuç.
 func start_duel() -> void:
 	duel = {"turn": 1, "seed": 0, "easy": false, "scores": [0, 0], "waves": [0, 0], "done": false}
@@ -324,8 +402,8 @@ func _finish_run() -> void:
 		new_best = Save.record(save, sim.score, sim.wave, sim.easy)
 		var gun := Time.get_date_dict_from_system()
 		sira = Save.listeye(save, sim.score, sim.wave, "%02d.%02d" % [gun.day, gun.month], sim.easy)
-		if not no_save:
-			Save.save_data(SAVE_PATH, save)
+		_kazanc(new_best)
+		kaydet()
 	if mode == "tek" and not no_save and ara.ilk("sonme"):
 		sahneler.sonme(set_state.bind("over"))
 	elif mode == "tek" and new_best and sim.wave >= 5 and not dev:
@@ -402,6 +480,9 @@ func _on_event(e: Dictionary) -> void:
 			hitstop = maxf(hitstop, float(e.t))
 		"shake":
 			shake = maxf(shake, float(e.amount))
+		"patla", "yavas", "son":
+			Market.kullan(save, e.type)
+			kaydet()
 	fx.on_event(e)
 	arena.on_event(e)
 	hud.on_event(e)
@@ -445,6 +526,20 @@ func _run_cmd(c: PackedStringArray) -> void:
 			hud.state_changed(state)
 		"pause":
 			set_state("pause")
+		"market":
+			market_ac()
+		"para":                            # para <kıvılcım> <prizma> <en iyi dalga>
+			save.kivilcim = int(c[1])
+			save.toplam = int(c[1])
+			save.prizma = int(c[2])
+			save.best_wave = int(c[3])
+		"al":
+			for id in c.slice(1):
+				print("AL %s=%s" % [id, Market.al(save, id)])
+			renkler()
+			hud.state_changed(state)
+		"kaydir":
+			hud.market.liste.scroll_vertical = int(c[1])
 		"wave":
 			sim.enemies.clear()
 			sim.start_wave(int(c[1]))

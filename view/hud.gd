@@ -4,6 +4,8 @@ extends Control
 
 const D = preload("res://logic/data.gd")
 const P = preload("res://view/palet.gd")
+const Market = preload("res://logic/market.gd")
+const CEP_ADI := {"patla": "Işık patlaması (F)", "yavas": "Yavaş an (Q)", "zar": "Güç zarı", "son": "Son kıvılcım"}
 
 const CYAN := P.OYUNCU
 const GOLD := P.ALTIN
@@ -56,6 +58,13 @@ var again_b: Button
 var sound_b: Button
 var easy_b: Button
 var hint_l: Label
+var market: Control                   # market ekranı
+var play_b: Button
+var market_b: Button
+var over_market_b: Button
+var zar_b: Button
+var cep_b: Label
+var cep_l: Label
 var lv: VBoxContainer
 var rv: VBoxContainer
 var can_l: Label
@@ -81,6 +90,9 @@ func setup(p_main) -> void:
 	theme = ui_theme
 	_build_panels()
 	_build_overlays()
+	market = preload("res://view/market_ekrani.gd").new()
+	add_child(market)
+	market.kur(main, self)
 	get_tree().root.size_changed.connect(_apply_text_scale)
 	_apply_text_scale()
 
@@ -160,6 +172,8 @@ func _make_theme() -> Theme:
 	t.set_stylebox("hover", "Button", _box(P.DUGME_UST, CYAN, 2))
 	t.set_stylebox("focus", "Button", _box(P.DUGME_UST, P.OYUNCU_CEKIRDEK, 3))
 	t.set_stylebox("pressed", "Button", _box(P.DUGME_UST, CYAN, 3))
+	t.set_stylebox("disabled", "Button", _box(P.DUGME, Color(P.KAFES, 0.25), 2))
+	t.set_color("font_disabled_color", "Button", P.YAZI_SOLUK)
 	t.set_color("font_color", "Button", P.YAZI)
 	t.set_color("font_hover_color", "Button", P.OYUNCU_CEKIRDEK)
 	t.set_color("font_focus_color", "Button", P.OYUNCU_CEKIRDEK)
@@ -225,6 +239,10 @@ func _build_panels() -> void:
 	rv.add_child(_label("GÜÇLER", 16, DIM))
 	ups_l = _label("", 15, P.YAZI)
 	rv.add_child(ups_l)
+	cep_b = _label("CEP IŞIKLARI", 16, DIM)
+	rv.add_child(cep_b)
+	cep_l = _label("", 15, P.YAZI)
+	rv.add_child(cep_l)
 
 	hint_l = _label("", 14, DIM)
 	hint_l.position = Vector2(0, 690)
@@ -283,9 +301,14 @@ func _build_overlays() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	v.add_child(_spacer(10))
-	var play := _button("Oyna", func() -> void: main.oyna_tek())
-	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(play)
+	play_b = _button("Oyna", func() -> void: main.oyna_tek())
+	market_b = _button("Market", func() -> void: main.market_ac())
+	var ust := HBoxContainer.new()
+	ust.alignment = BoxContainer.ALIGNMENT_CENTER
+	ust.add_theme_constant_override("separation", 10)
+	ust.add_child(play_b)
+	ust.add_child(market_b)
+	v.add_child(ust)
 	var daily := _button("Günlük koşu (bugün herkese aynı)", func() -> void: main.start_game(false, "gunluk"))
 	daily.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(daily)
@@ -315,7 +338,7 @@ func _build_overlays() -> void:
 	quit_b.visible = not OS.has_feature("web")  # tarayıcıda sekme oyunun içinden kapatılamaz
 	v.add_child(quit_b)
 	v.add_child(_spacer(6))
-	var help := _label("Hareket: WASD / ok tuşları / sol çubuk\nVur: Sol tık · J · X        Atıl: Boşluk · Shift · A\nSavuştur: Sağ tık · K · B     Nişan: fare · sağ çubuk     Duraklat: Esc · P\nÜçüncü vuruş kalkanı kırar. Duvara çarpan düşman ek hasar alır.", 14, DIM)
+	var help := _label("Hareket: WASD / ok tuşları / sol çubuk\nVur: Sol tık · J · X        Atıl: Boşluk · Shift · A\nSavuştur: Sağ tık · K · B     Nişan: fare · sağ çubuk     Duraklat: Esc · P\nÜçüncü vuruş kalkanı kırar.\nDuvara çarpan düşman ek hasar alır.", 14, DIM)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(help)
 
@@ -330,7 +353,7 @@ func _build_overlays() -> void:
 	var cont := _button("Devam", func() -> void: main.set_state("play"))
 	cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pv.add_child(cont)
-	var tomenu := _button("Ana menü", func() -> void: main.set_state("menu"))
+	var tomenu := _button("Ana menü", func() -> void: main.birak())
 	tomenu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pv.add_child(tomenu)
 
@@ -353,6 +376,9 @@ func _build_overlays() -> void:
 		b.pressed.connect(main.pick_upgrade.bind(i))
 		uv.add_child(b)
 		up_buttons.append(b)
+	zar_b = _button("Güç zarı: kartları yeniden çek (R)", func() -> void: main.zar_at())
+	zar_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	uv.add_child(zar_b)
 
 	# oyun sonu
 	over_p = _center_panel(460)
@@ -368,8 +394,13 @@ func _build_overlays() -> void:
 	ov.add_child(over_l)
 	again_b = _button("Yeniden (R)", func() -> void: main.duel_next())
 	var again := again_b
-	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ov.add_child(again)
+	over_market_b = _button("Market", func() -> void: main.market_ac())
+	var alt2 := HBoxContainer.new()
+	alt2.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt2.add_theme_constant_override("separation", 10)
+	alt2.add_child(again)
+	alt2.add_child(over_market_b)
+	ov.add_child(alt2)
 	var m2 := _button("Ana menü (Esc)", func() -> void: main.set_state("menu"))
 	m2.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ov.add_child(m2)
@@ -378,18 +409,23 @@ func _build_overlays() -> void:
 func _refresh_sound() -> void:
 	sound_b.text = "Ses: Açık" if bool(main.save.get("sound", true)) else "Ses: Kapalı"
 	easy_b.text = "Zorluk: Rahat (+3 can, yarım puan)" if bool(main.save.get("easy", false)) else "Zorluk: Normal"
+	market_b.text = "Market: %d kıvılcım" % int(main.save.get("kivilcim", 0))
 
 
 func state_changed(s: String) -> void:
 	menu.visible = s == "menu"
 	pause_p.visible = s == "pause"
 	over_p.visible = s == "over"
+	market.visible = s == "market"
+	if market.visible:
+		market.yenile()
+		market.odakla()
 	up_p.visible = s == "play" and main.sim.phase == "upgrade" and main.bot == null
 	_refresh_sound()
 	_side_visibility()
 	if menu.visible:
 		_place(menu)
-		menu.get_child(0).get_child(3).grab_focus()
+		play_b.grab_focus()
 	if pause_p.visible:
 		_place(pause_p)
 		pause_p.get_child(0).get_child(1).grab_focus()
@@ -398,6 +434,9 @@ func state_changed(s: String) -> void:
 		var t := "Skor: %d\nDalga: %d   ·   Öldürülen: %d\nRekor%s: %d" % [sim.score, sim.wave, sim.kills, " (Rahat)" if sim.easy else "", main.best_score()]
 		if main.new_best:
 			t = "YENİ REKOR!\n" + t
+		if not main.odul.is_empty():
+			t += "\n+%d kıvılcım" % main.odul.k + ("  ·  +%d prizma" % main.odul.p if main.odul.p > 0 else "")
+		over_market_b.visible = main.mode != "duello"
 		over_t.text = "KAFES KAPANDI"
 		over_t.add_theme_color_override("font_color", RED)
 		again_b.text = "Yeniden (R)"
@@ -428,7 +467,7 @@ func state_changed(s: String) -> void:
 					t += "\n%s%d.  %d  ·  dalga %d  ·  %s%s" % ["> " if i == main.sira else "", i + 1, l[i][0], l[i][1], l[i][2], " <" if i == main.sira else ""]
 		over_l.text = t
 		_place(over_p)
-		over_p.get_child(0).get_child(2).grab_focus()
+		again_b.grab_focus()
 	if up_p.visible:
 		_fill_upgrades()
 	hint_l.text = "İzleme modu: herhangi bir tuş menüye döner" if (s == "play" and main.bot != null) else ""
@@ -454,6 +493,7 @@ func _fill_upgrades() -> void:
 	if sim.offer.is_empty():
 		up_buttons[0].visible = true
 		up_buttons[0].text = "Tüm güçler en üst düzeyde: devam"
+	zar_b.visible = sim.cep.has("zar") and not sim.offer.is_empty()
 	_place(up_p)
 	up_buttons[0].grab_focus()
 
@@ -516,10 +556,17 @@ func _process(dt: float) -> void:
 	wave_l.text = str(sim.wave)
 	left_l.text = "kalan: %d" % (sim.enemies.size() + _budget_left_estimate(sim))
 	var lines := PackedStringArray()
-	for k in D.UPGRADE_ORDER:
+	for k in D.UPGRADE_ORDER + D.EK_KARTLAR:
 		if sim.lvl(k) > 0:
 			lines.append("%s %s" % [D.UPGRADES[k].name, "+".repeat(sim.lvl(k))])
 	ups_l.text = "\n".join(lines) if not lines.is_empty() else "-"
+	var cep := PackedStringArray()
+	for k in CEP_ADI:
+		if sim.cep.has(k) and not (main.dokun.aktif and k in ["patla", "yavas"]):      # dokunmatikte düğmesi zaten görünüyor
+			cep.append(CEP_ADI[k])
+	cep_b.visible = not cep.is_empty()
+	cep_l.visible = cep_b.visible
+	cep_l.text = "\n".join(cep)
 	if banner_t > 0.0:
 		banner_t -= dt
 		banner.modulate.a = clampf(banner_t / 0.4, 0.0, 1.0) if banner_t < 0.4 else minf(banner.modulate.a + dt * 6.0, 1.0)
