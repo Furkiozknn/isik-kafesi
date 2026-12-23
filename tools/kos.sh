@@ -2,7 +2,7 @@
 # Ortak kilidi alir, Godot'u tek sefer calistirir, kilidi her durumda birakir.
 # Kullanim: tools/kos.sh <zaman_asimi_sn> <godot argumanlari...>
 cd "$(dirname "$0")/.." || exit 1
-KILIT='D:\Claude Code\oyunlar\_ortak\kilit.ps1'
+KILIT="$(cd .. && pwd -W)/_ortak/kilit.ps1"
 r=$(powershell -NoProfile -ExecutionPolicy Bypass -File "$KILIT" al akvaryum | tr -d '\r')
 echo "$r"
 case "$r" in ALINDI*) ;; *) exit 9 ;; esac
