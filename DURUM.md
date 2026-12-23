@@ -131,3 +131,6 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 
 ## v0.11.1 (23.12.2026)
 - Müzik dosyası küçüldü, oyun daha hızlı açılır; menüde dil, ses ve görüntü düğmeleri kutunun köşesini örtmez. Android uygulaması için geri tuşu ve yarıda kalan koşunun kazancı eklendi.
+
+## v0.12.0 (23.12.2026)
+- Menüye dönünce de skor, dalga ve günlük rekor yazılır; tarayıcıda sayfa koşunun ortasında kapansa bile kazanılan kıvılcım ve skor kaybolmaz.

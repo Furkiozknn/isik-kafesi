@@ -36,10 +36,29 @@ static func load_data(path: String) -> Dictionary:
 	out.market = Market.kayit(d.get("market"))
 	if not d.has("market"):
 		Market.eski_kayit(out)
-	var y = d.get("yarim")                 # arkadayken kapanan koşunun kazancı: bir kez cüzdana geçer
-	if y is Dictionary and (y.get("k") is float or y.get("k") is int) and (y.get("p") is float or y.get("p") is int):
-		Market.kazan(out, {"k": maxi(int(y.k), 0), "p": maxi(int(y.p), 0)})
+	yarim_ekle(out, d.get("yarim"))
 	return out
+
+
+## Oyun kapanınca yarıda kalan koşu: kazancı cüzdana, skoru rekora bir kez geçer. Bozuk değer atlanır.
+static func yarim_ekle(d: Dictionary, y) -> void:
+	if not y is Dictionary:
+		return
+	if _sayi(y.get("k")) and _sayi(y.get("p")):
+		Market.kazan(d, {"k": maxi(int(y.k), 0), "p": maxi(int(y.p), 0)})
+	if _sayi(y.get("s")) and _sayi(y.get("w")) and int(y.s) > 0:
+		kosu(d, {"s": int(y.s), "w": maxi(int(y.w), 0), "e": y.get("e") is bool and y.e, "t": str(y.get("t", "")).left(5), "g": str(y.get("g", "")).left(10)})
+
+
+static func _sayi(v) -> bool:
+	return v is float or v is int
+
+
+## Biten ya da bırakılan koşunun bütün rekorları. Döner: [yeni rekor mu, en iyi beşteki sırası, yeni günlük rekor mu].
+static func kosu(d: Dictionary, k: Dictionary) -> Array:
+	var gunluk: bool = k.g != "" and record_daily(d, k.g, k.s)
+	var yeni := record(d, k.s, k.w, k.e)
+	return [yeni, listeye(d, k.s, k.w, k.t, k.e), gunluk]
 
 
 static func save_data(path: String, d: Dictionary) -> bool:

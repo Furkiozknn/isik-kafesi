@@ -652,6 +652,20 @@ func test_market() -> bool:
 	f.store_string('{"kivilcim": 5, "market": {}, "yarim": {"k": "cok"}}')
 	f.close()
 	ok(Save.load_data(path).kivilcim == 5, "bozuk yarim kazanc atlanir")
+	var q := Save.load_data("user://olmayan_dosya.json")
+	Save.kosu(q, {"s": 300, "w": 4, "e": false, "t": "01.12", "g": ""})
+	q.yarim = {"k": 7, "p": 0, "s": 420, "w": 6, "e": false, "t": "23.12", "g": "2026-12-23"}
+	Save.save_data(path, q)
+	g = Save.load_data(path)
+	ok(g.best == 420 and g.best_wave == 6 and g.runs == 2 and g.liste[0] == [420, 6, "23.12"] and g.gunluk_best == 420 and g.kivilcim == 7, "yarida kapanan kosunun skoru rekora gecer")
+	Save.save_data(path, g)
+	g = Save.load_data(path)
+	ok(g.runs == 2 and g.liste.size() == 2, "yarida kapanan kosu bir kez sayilir")
+	Save.yarim_ekle(g, {"k": 1, "p": 0, "s": 90, "w": 2, "e": true, "t": "23.12", "g": ""})
+	ok(g.best == 420 and g.best_rahat == 90 and g.gunluk_best == 420, "rahat kosu yalniz rahat rekoruna yazilir")
+	for bozuk in [null, 5, [], {"s": "cok", "w": 3}, {"s": -4, "w": 1}, {"s": 50}]:
+		Save.yarim_ekle(g, bozuk)
+	ok(g.best_rahat == 90 and g.runs == 3 and g.kivilcim == 8, "bozuk yarim skor atlanir")
 	ok(Save.load_data("user://olmayan_dosya.json").market.al.is_empty(), "varsayilan market kirlenmez")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	return true

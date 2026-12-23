@@ -58,6 +58,8 @@ func _ready() -> void:
 	no_save = dev or args.has("nosave")
 	_setup_input()
 	save = Save.load_data(SAVE_PATH) if not no_save else Save.DEFAULT.duplicate(true)
+	if OS.has_feature("web") and not no_save:
+		_tarayici_kaydi()
 	sim = Sim.create()
 	arena = ArenaView.new()
 	arena.position = CENTER
@@ -318,6 +320,8 @@ func hikaye() -> void:
 
 func set_state(s: String) -> void:
 	state = s
+	if s == "pause":
+		_yarim_yaz()
 	if hud != null:
 		hud.state_changed(s)
 	if audio != null:
@@ -367,24 +371,65 @@ func renkler() -> void:
 ## Koşunun kazancını cüzdana ekler. Düello ve izlemede kazanç yoktur.
 func _kazanc(rekor: bool) -> void:
 	save.erase("yarim")
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.removeItem('%s')}catch(e){}" % YARIM, true)
 	odul = Market.odul(sim, rekor) if bot == null and mode != "duello" else {}
 	if not odul.is_empty():
 		Market.kazan(save, odul)
 
 
-## Android uygulaması arkaya atılınca: dövüş durur, koşunun kazancı kayda yazılır (sistem uygulamayı kapatırsa kaybolmasın).
+## Uygulama arkaya atılınca ya da sekme gizlenince: dövüş durur, koşunun kazancı ve skoru kenara yazılır.
 func _ara_ver() -> void:
 	if bot != null or state not in ["play", "pause"]:
 		return
 	if state == "play" and sim.phase == "fight":
 		set_state("pause")
-	if mode != "duello":
-		save.yarim = Market.odul(sim, false)
+	else:
+		_yarim_yaz()
+
+
+const YARIM := "isik_kafesi_yarim"
+## Sekme gizlenince haber verir; kaydın yer açmak için silinmemesini ister (Firefox bunu pencereyle sorduğu için orada istenmez).
+const KALICI := """(()=>{const g=()=>{try{window.isikGizli()}catch(e){}};document.addEventListener('visibilitychange',()=>{if(document.hidden)g()});addEventListener('pagehide',g);
+try{const s=navigator.storage;if(s&&s.persist&&!/firefox/i.test(navigator.userAgent))s.persist().catch(()=>{})}catch(e){}})()"""
+var _gizli_cb: JavaScriptObject   # başvuru tutulmazsa tarayıcı geri çağrısı silinir
+
+
+## Süren koşunun kazancı ve skoru; oyun kapanırsa sonraki açılışta cüzdana ve rekora geçer.
+## Tarayıcıda dosya diske bir sonraki karede iner, kapanan sayfada o kare gelmez: hemen yazılan localStorage kullanılır.
+func _yarim_yaz() -> void:
+	if bot != null or no_save or mode == "duello":
+		return
+	var y := Market.odul(sim, false)
+	y.merge(_kosu())
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.setItem('%s',%s)}catch(e){}" % [YARIM, JSON.stringify(JSON.stringify(y))], true)
+	else:
+		save.yarim = y
 		kaydet()
 
 
-## Duraklatmadan menüye: koşu yarım kalır ama toplanan kıvılcım kalır.
+func _tarayici_kaydi() -> void:
+	var v: Variant = JavaScriptBridge.eval("(()=>{try{const v=localStorage.getItem('%s')||'';localStorage.removeItem('%s');return v}catch(e){return ''}})()" % [YARIM, YARIM], true)
+	var j := JSON.new()
+	if v is String and v != "" and j.parse(v) == OK:
+		Save.yarim_ekle(save, j.data)
+		kaydet()
+	_gizli_cb = JavaScriptBridge.create_callback(func(_a: Array) -> void: _ara_ver())
+	JavaScriptBridge.get_interface("window").isikGizli = _gizli_cb
+	JavaScriptBridge.eval(KALICI, true)
+
+
+## Koşunun rekor tutmaya yeten özeti.
+func _kosu() -> Dictionary:
+	var gun := Time.get_date_dict_from_system()
+	return {"s": sim.score, "w": sim.wave, "e": sim.easy, "t": "%02d.%02d" % [gun.day, gun.month], "g": daily_date if mode == "gunluk" else ""}
+
+
+## Duraklatmadan menüye: koşu yarım kalır ama toplanan kıvılcım ve geçilen rekor kalır.
 func birak() -> void:
+	if bot == null and mode != "duello" and sim.score > 0:
+		Save.kosu(save, _kosu())
 	_kazanc(false)
 	kaydet()
 	set_state("menu")
@@ -415,12 +460,11 @@ func _finish_run() -> void:
 		duel.scores[i] = sim.score
 		duel.waves[i] = sim.wave
 		duel.done = duel.turn == 2
-	if bot == null and mode == "gunluk":
-		new_daily = Save.record_daily(save, daily_date, sim.score)
 	if bot == null:
-		new_best = Save.record(save, sim.score, sim.wave, sim.easy)
-		var gun := Time.get_date_dict_from_system()
-		sira = Save.listeye(save, sim.score, sim.wave, "%02d.%02d" % [gun.day, gun.month], sim.easy)
+		var r := Save.kosu(save, _kosu())
+		new_best = r[0]
+		sira = r[1]
+		new_daily = r[2]
 		_kazanc(new_best)
 		kaydet()
 	if mode == "tek" and not no_save and ara.ilk("sonme"):
@@ -467,6 +511,8 @@ func _physics_process(delta: float) -> void:
 		_on_event(e)
 		patron = patron or (e.type == "boss" and e.kind == "cekirdek")
 	sim.events.clear()
+	if sim.phase == "upgrade":             # dalga bitti: buraya kadarki kazanç ve skor kenarda dursun
+		_yarim_yaz()
 	if patron and bot == null and mode == "tek" and not no_save and ara.ilk("patron"):
 		sahneler.patron(set_state.bind("play"))
 	if sim.phase == "dead":
