@@ -75,6 +75,7 @@ func _ready() -> void:
 	ortak = preload("res://view/ortak.gd").new()
 	ortak.taban = 0.5
 	ortak.adres = "https://furkiozknn.github.io/isik-kafesi/"
+	ortak.kaynak = ["Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0", "Polar_34 · Futuristic Sound Effects · polar-34.itch.io · CC0"]
 	ortak.menude = func() -> bool: return state in ["menu", "pause"]
 	ortak.paylas = _paylas_metni
 	ortak.kose = Vector2(1, 1)

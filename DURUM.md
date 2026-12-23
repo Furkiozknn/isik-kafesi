@@ -102,3 +102,6 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 
 ## v0.7.1 (22.12.2026)
 - Tablette akıcılık: arena tek çizimde toplanıyor. Vur düğmesi basılı tutulunca art arda vurur. Yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.
+
+## v0.8.0 (23.12.2026)
+- Atılma, darbe, kırılma, dalga ve patron için yeni fütüristik sesler. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.

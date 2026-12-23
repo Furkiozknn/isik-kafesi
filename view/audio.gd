@@ -24,6 +24,13 @@ func setup(p_main) -> void:
 		add_child(p)
 		players.append(p)
 	streams = build_all()
+	# kayıtlar: Polar_34 (CC0), bkz. ses/KAYNAK.txt; kısa darbeler üretilen sesin üstüne biner
+	streams["dash"] = preload("res://ses/atilma.ogg")
+	streams["charge"] = preload("res://ses/dolum.ogg")
+	streams["darbe"] = preload("res://ses/darbe.ogg")
+	streams["kirilma"] = preload("res://ses/kirilma.ogg")
+	streams["patron"] = preload("res://ses/patron.ogg")
+	streams["dalga"] = preload("res://ses/dalga.ogg")
 	music = AudioStreamPlayer.new()
 	var dongu: AudioStreamOggVorbis = MUZIK
 	dongu.loop = true
@@ -75,6 +82,7 @@ func on_event(e: Dictionary) -> void:
 			play("slash_power" if e.power else "slash", -3.0)
 		"hit":
 			play("hit", -2.0, 1.25 if e.dead else 1.0)
+			play("darbe", -5.0)
 		"kill":
 			play("boss_die" if e.kind in ["cekirdek", "koc"] else "kill", -1.0, rng.randf_range(0.9, 1.15))
 		"parry":
@@ -84,7 +92,7 @@ func on_event(e: Dictionary) -> void:
 		"hurt":
 			play("hurt")
 		"dash":
-			play("dash", -6.0)
+			play("dash", -9.0)
 		"shoot":
 			play("shoot", -10.0)
 		"spawn":
@@ -98,12 +106,15 @@ func on_event(e: Dictionary) -> void:
 			play("hot", -8.0, 1.0)
 		"guard_break":
 			play("guard_break")
+			play("kirilma", -3.0)
 		"charge":
 			play("charge", -6.0)
 		"wave_start":
 			play("wave", -4.0)
+			play("dalga", -8.0)
 		"boss":
 			play("boss", -2.0)
+			play("patron", -4.0, 0.7)
 		"wave_clear":
 			play("clear", -3.0)
 		"gameover":

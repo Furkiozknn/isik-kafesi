@@ -58,6 +58,7 @@ Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayl
 
 ## Sürüm
 
+- `v0.8.0`: atılma, darbe, kırılma, dalga ve patron için yeni fütüristik sesler. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 - `v0.7.1`: tablette akıcılık: arena tek çizimde toplanıyor. Vur düğmesi basılı tutulunca art arda vurur. Yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.
 - `v0.7.0`: oyun sonunda en iyi beş koşun (skor, dalga, tarih); Rahat ve Normal ayrı. İngilizcede güç adları da çevrildi.
 - `v0.6.2`: tarayıcıda hiç çıkmayan ses düzeltildi; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
@@ -73,3 +74,5 @@ Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayl
 
 MIT. Bkz. [LICENSE](LICENSE). Müzik: "Sketchbook 2024-07-04", Abstraction (Tallbeard Studios), CC0;
 bkz. [muzik/KAYNAK.txt](muzik/KAYNAK.txt).
+
+Ses efektleri: Polar_34, [Futuristic Sound Effects](https://polar-34.itch.io/futuristic-sfx), CC0. Ayrıntı: `ses/KAYNAK.txt`.

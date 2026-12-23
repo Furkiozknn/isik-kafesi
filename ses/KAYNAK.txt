@@ -1,0 +1,3 @@
+atilma, patron ("swoop"), dolum ("buildup"), darbe ("hit"), kirilma ("hit_echo"), dalga ("open") (.ogg): Polar_34; kısaltıldı
+Paket: Futuristic Sound Effects, https://polar-34.itch.io/futuristic-sfx
+Lisans: CC0 (kamu malı)
