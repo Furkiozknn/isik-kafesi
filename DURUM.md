@@ -134,3 +134,20 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 
 ## v0.12.0 (23.12.2026)
 - Menüye dönünce de skor, dalga ve günlük rekor yazılır; tarayıcıda sayfa koşunun ortasında kapansa bile kazanılan kıvılcım ve skor kaybolmaz.
+
+## Sonraki güncelleme (liste, 24.12.2026)
+
+23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
+
+- Güç kartları günlük dille yazılsın; alımdan sonra "sonraki turda çalışır" yazısı.
+- İlk koşu en ucuz ürüne az farkla yetmiyor: ilk koşuya küçük bir ek ya da ucuz bir ürün.
+- Ölüm ara sahnesi 1 saniyeye insin, R doğrudan yeniden başlatsın.
+- Işık patlamasına ekranı kaplayan halka; altın ışığa iz; bir iki ürün sayı değil davranış olsun.
+- 15. ya da 20. dalgaya "kafesten çıktın" sonu, sonrası sonsuz.
+- Telefonda yazılar küçük (13-21 birim, yaklaşık 7-10 dp).
+
+## Android paketi (24.12.2026)
+- Paket adı `io.github.furkiozknn.isikkafesi`, v0.12.0, sürüm kodu 1. Paket betiği `D:\Claude Code\android\godot-yap.py`; izin yok, satış kodu yok, dosyalar paketin içinde.
+- Tablet (Galaxy Tab A7, Android 12) denemesi 13/13: temiz kurulum, uçak kipinde ilk açılış, geri tuşu, market, arka plan, ekran kapanması, zorla kapatma, güncelleme, döndürme, kenar kaydırması, İngilizce. Koşudan kazanılan kıvılcım kapanınca kaybolmadı (1/1). 20 dakikada ortanca 60 kare, en çok 26 derece, bellek 217 MB.
+- Boyut: APK 72,5 MB, AAB 51,4 MB; çoğu Godot motoru.
+- Elde denenemeyen: gelen arama, dar ve çentikli gerçek telefon, kulaklık çıkınca ses.
