@@ -103,6 +103,7 @@ const TABLO := [
 	["SKOR", "SCORE"],
 	["DALGA", "WAVE"],
 	["CAN", "HEALTH"],
+	["+1 CAN", "+1 HEALTH"],
 	["ATILMA", "DASH"],
 	["GÜÇLER", "POWERS"],
 	["Kare bir ışık kafesi. Her yönden gelirler.", "A square cage of light. They come from every side."],
