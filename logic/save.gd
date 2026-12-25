@@ -20,14 +20,14 @@ static func load_data(path: String) -> Dictionary:
 	if err != OK or typeof(j.data) != TYPE_DICTIONARY:
 		return out
 	var d: Dictionary = j.data
-	out.best = maxi(int(d.get("best", 0)), 0)
-	out.best_wave = maxi(int(d.get("best_wave", 0)), 0)
-	out.runs = maxi(int(d.get("runs", 0)), 0)
+	out.best = _tam(d.get("best"))
+	out.best_wave = _tam(d.get("best_wave"))
+	out.runs = _tam(d.get("runs"))
 	out.sound = bool(d.get("sound", true))
-	out.best_rahat = maxi(int(d.get("best_rahat", 0)), 0)
+	out.best_rahat = _tam(d.get("best_rahat"))
 	out.easy = bool(d.get("easy", false))
 	out.gunluk_tarih = str(d.get("gunluk_tarih", ""))
-	out.gunluk_best = maxi(int(d.get("gunluk_best", 0)), 0)
+	out.gunluk_best = _tam(d.get("gunluk_best"))
 	out.liste = _liste_oku(d.get("liste"))
 	out.liste_rahat = _liste_oku(d.get("liste_rahat"))
 	for a in ["kivilcim", "toplam", "prizma"]:
@@ -48,6 +48,10 @@ static func yarim_ekle(d: Dictionary, y) -> void:
 		Market.kazan(d, {"k": maxi(int(y.k), 0), "p": maxi(int(y.p), 0)})
 	if _sayi(y.get("s")) and _sayi(y.get("w")) and int(y.s) > 0:
 		kosu(d, {"s": int(y.s), "w": maxi(int(y.w), 0), "e": y.get("e") is bool and y.e, "t": str(y.get("t", "")).left(5), "g": str(y.get("g", "")).left(10)})
+
+
+static func _tam(v) -> int:
+	return maxi(int(v), 0) if _sayi(v) else 0
 
 
 static func _sayi(v) -> bool:

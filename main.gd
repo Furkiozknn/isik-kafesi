@@ -476,7 +476,8 @@ func _finish_run() -> void:
 
 
 func best_score() -> int:
-	return int(save.get("best_rahat" if bool(save.get("easy", false)) else "best", 0))
+	var rahat: bool = sim.easy if sim != null and state in ["play", "pause", "over"] else bool(save.get("easy", false))
+	return int(save.get("best_rahat" if rahat else "best", 0))
 
 
 func toggle_easy() -> void:

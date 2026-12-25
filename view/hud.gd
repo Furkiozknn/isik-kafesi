@@ -48,6 +48,7 @@ var cage_l: Label
 var menu: PanelContainer
 var pause_p: PanelContainer
 var up_p: PanelContainer
+var _kilit := 0.0             # yeni açılan panel bu süre basılmaz
 var up_title: Label
 var up_buttons: Array = []
 var over_p: PanelContainer
@@ -412,6 +413,12 @@ func _refresh_sound() -> void:
 	market_b.text = "Market: %d kıvılcım" % int(main.save.get("kivilcim", 0))
 
 
+## Dövüşün son vuruşu ya da atılması, o anda açılan panelde kart ya da "Yeniden" seçmesin.
+func _input(ev: InputEvent) -> void:
+	if _kilit > 0.0 and (up_p.visible or over_p.visible) and ev.is_pressed() and (ev is InputEventMouseButton or ev.is_action("ui_accept")):
+		get_viewport().set_input_as_handled()
+
+
 func state_changed(s: String) -> void:
 	menu.visible = s == "menu"
 	pause_p.visible = s == "pause"
@@ -468,7 +475,9 @@ func state_changed(s: String) -> void:
 		over_l.text = t
 		_place(over_p)
 		again_b.grab_focus()
+		_kilit = 0.4
 	if up_p.visible:
+		_kilit = 0.4
 		_fill_upgrades()
 	hint_l.text = "İzleme modu: herhangi bir tuş menüye döner" if (s == "play" and main.bot != null) else ""
 
@@ -532,6 +541,7 @@ func _banner(t: String, col: Color) -> void:
 
 
 func _process(dt: float) -> void:
+	_kilit = maxf(0.0, _kilit - dt)
 	var sim = main.sim
 	if sim == null:
 		return
@@ -604,8 +614,9 @@ func _draw() -> void:
 	# can elmasları
 	var x0 := 992.0
 	var y0 := _below(rv, can_l) + 10.0
+	var ara := minf(30.0, 236.0 / maxf(1.0, float(sim.max_hp - 1)))   # dokuzdan çok can da panele sığar
 	for i in sim.max_hp:
-		var c := Vector2(x0 + 14.0 + float(i) * 30.0, y0)
+		var c := Vector2(x0 + 14.0 + float(i) * ara, y0)
 		var pts := PackedVector2Array([c + Vector2(0, -11), c + Vector2(10, 0), c + Vector2(0, 11), c + Vector2(-10, 0), c + Vector2(0, -11)])
 		if i < sim.hp:
 			draw_colored_polygon(pts, Color(P.HASAR, 0.85))
