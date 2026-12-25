@@ -121,7 +121,7 @@ const TABLO := [
 	["Ana menü (Esc)", "Main menu (Esc)"],
 	["EN İYİ KOŞULAR", "BEST RUNS"],
 	["dalga #", "wave #"],
-	["{} +", "{} +"],
+	["{} +", "{} +"], ["{} ++", "{} ++"], ["{} +++", "{} +++"],
 	["> #.", "> #."],
 	["Skor: #", "Score: #"],
 	["Dalga: #", "Wave: #"],
