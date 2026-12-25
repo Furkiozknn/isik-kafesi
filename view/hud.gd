@@ -7,6 +7,8 @@ const P = preload("res://view/palet.gd")
 const Market = preload("res://logic/market.gd")
 const CEP_ADI := {"patla": "Işık patlaması (F)", "yavas": "Yavaş an (Q)", "zar": "Güç zarı", "son": "Son kıvılcım"}
 
+const DOKUN_ALT := 402.0          # dokunmatikte Savuştur düğmesinin üstü: güç adları buraya sığar
+
 const CYAN := P.OYUNCU
 const GOLD := P.ALTIN
 const DIM := P.YAZI_SOLUK
@@ -570,10 +572,15 @@ func _process(dt: float) -> void:
 		if sim.lvl(k) > 0:
 			lines.append("%s %s" % [D.UPGRADES[k].name, "+".repeat(sim.lvl(k))])
 	ups_l.text = "\n".join(lines) if not lines.is_empty() else "-"
+	_sikistir(lines.size())
 	var cep := PackedStringArray()
 	for k in CEP_ADI:
 		if sim.cep.has(k) and not (main.dokun.aktif and k in ["patla", "yavas"]):      # dokunmatikte düğmesi zaten görünüyor
 			cep.append(CEP_ADI[k])
+	var yer := lv if main.dokun.aktif else rv      # dokunmatikte sağın altı düğmelerin: solda, kalan sayısının altında
+	if cep_b.get_parent() != yer:
+		cep_b.reparent(yer, false)
+		cep_l.reparent(yer, false)
 	cep_b.visible = not cep.is_empty()
 	cep_l.visible = cep_b.visible
 	cep_l.text = "\n".join(cep)
@@ -594,6 +601,18 @@ func _process(dt: float) -> void:
 	_hurt_flash = maxf(_hurt_flash - dt * 2.0, 0.0)
 	_fade = maxf(_fade - dt * 2.5, 0.0)
 	queue_redraw()
+
+
+## Güç adları dokunmatikte düğmenin üstünde biter: altıdan çoksa satırlar sıklaşır, sekizden çoksa yazı küçülür.
+func _sikistir(n: int) -> void:
+	var dar: bool = main.dokun.aktif and n > 6
+	var boy := 15 if not dar else 14 if n <= 8 else 13
+	var ara := 3
+	if dar:
+		ara = mini(3, int((DOKUN_ALT - rv.position.y - ups_l.position.y) / n - ups_l.get_theme_font("font").get_height(boy)))
+	if ups_l.get_theme_font_size("font_size") != boy or ups_l.get_theme_constant("line_spacing") != ara:
+		ups_l.add_theme_font_size_override("font_size", boy)
+		ups_l.add_theme_constant_override("line_spacing", ara)
 
 
 func _budget_left_estimate(sim) -> int:

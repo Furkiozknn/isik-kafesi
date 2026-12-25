@@ -784,6 +784,10 @@ func test_market_ceviri() -> bool:
 		var c: String = dil.cevir(m)
 		ok(c != m and rx.search(c) == null, "ceviri: %s -> %s" % [m, c])
 	ok(dil.cevir("120 kıvılcım + 1 prizma") == "120 sparks + 1 prism" and dil.cevir("Yakıcı İz +") == "Burning Trail +", "tekil ve arti")
+	for k in D.UPGRADE_ORDER + D.EK_KARTLAR:
+		for n in range(1, int(D.UPGRADES[k].max) + 1):          # her düzeyde ad çevrilir, artı sayısı kalır
+			var g: String = dil.cevir("%s %s" % [D.UPGRADES[k].name, "+".repeat(n)])
+			ok(g == "%s %s" % [dil.cevir(D.UPGRADES[k].name), "+".repeat(n)] and rx.search(g) == null, "guc adi: " + g)
 	dil.sec(false, false)
 	ok(dil.cevir("Yavaş an (Q)") == "Yavaş an (Q)", "Turkce ayni kalir")
 	return true
