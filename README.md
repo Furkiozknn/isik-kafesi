@@ -69,6 +69,7 @@ Prototip. Oyun kolu gerçek cihazla denenmedi; düello aynı anda değil sırayl
 
 ## Sürüm
 
+- `v0.12.1`: dalga biterken bastığın tuş artık açılan güç kartını ya da "Yeniden" düğmesini kazayla seçmez. Dokuzdan çok can panele sığar. Güç adları İngilizcede her kademede doğru yazılır, dokunmatikte Savuştur düğmesinin altında kalmaz. Rahat zorluk açıkken Günlük koşuda doğru rekor görünür.
 - `v0.12.0`: menüye dönünce de skor, dalga ve günlük rekor yazılır; tarayıcıda sayfa koşunun ortasında kapansa bile kazanılan kıvılcım ve skor kaybolmaz.
 - `v0.11.1`: müzik dosyası küçüldü, oyun daha hızlı açılır; menüde dil, ses ve görüntü düğmeleri kutunun köşesini örtmez. Android uygulaması için geri tuşu ve yarıda kalan koşunun kazancı eklendi.
 - `v0.11.0`: market ürünleri standart, nadir, altın ve efsane diye ayrıldı; her kademenin kendi rozeti ve çerçevesi var. Diken kartı 10., Gümüş kafes 15. dalgaya ulaşınca parasız açılır.

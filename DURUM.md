@@ -135,6 +135,9 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 ## v0.12.0 (23.12.2026)
 - Menüye dönünce de skor, dalga ve günlük rekor yazılır; tarayıcıda sayfa koşunun ortasında kapansa bile kazanılan kıvılcım ve skor kaybolmaz.
 
+## v0.12.1 (25.12.2026)
+- Dalga biterken bastığın tuş artık açılan güç kartını ya da "Yeniden" düğmesini kazayla seçmez. Dokuzdan çok can panele sığar. Güç adları İngilizcede her kademede doğru yazılır, dokunmatikte Savuştur düğmesinin altında kalmaz. Rahat zorluk açıkken Günlük koşuda doğru rekor görünür.
+
 ## Sonraki güncelleme (liste, 24.12.2026)
 
 23.12.2026 karakter testi ve telefon boyu denemesinden kalanlar. Hiçbiri oyunu bozmuyor; işe başlarken önce hâlâ geçerli mi bak.
@@ -145,8 +148,6 @@ Godot 4.7.2, 2D, Compatibility. Kare arenada çizgi grafikli dövüş. Görselle
 - Işık patlamasına ekranı kaplayan halka; altın ışığa iz; bir iki ürün sayı değil davranış olsun.
 - 15. ya da 20. dalgaya "kafesten çıktın" sonu, sonrası sonsuz.
 - Telefonda yazılar küçük (13-21 birim, yaklaşık 7-10 dp).
-- İngilizcede ikinci kademeden sonra güç adları Türkçe kalıyor ("Keskin Kenar ++"): `view/ceviri.gd` tablosunda yalnız `{} +` kalıbı var, `{} ++` ve `{} +++` satırları eklenecek.
-- Telefonda sekizinci güç adı Savuştur tuşunun altında kalıyor.
 
 ## Android paketi (24.12.2026)
 - Paket adı `io.github.furkiozknn.isikkafesi`, v0.12.0, sürüm kodu 1. Paket betiği `D:\Claude Code\android\godot-yap.py`; izin yok, satış kodu yok, dosyalar paketin içinde.
